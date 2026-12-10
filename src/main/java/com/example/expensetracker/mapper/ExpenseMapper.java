@@ -1,0 +1,50 @@
+package com.example.expensetracker.mapper;
+
+import com.example.expensetracker.entity.Expense;
+import com.example.expensetracker.dto.ExpenseRequestDTO;
+import com.example.expensetracker.dto.ExpenseResponseDTO;
+
+import org.springframework.stereotype.Component;
+
+@Component
+public class ExpenseMapper {
+
+    // Request DTO to Entity
+    public Expense toEntity(ExpenseRequestDTO request) {
+
+        Expense expense = new Expense();
+
+        expense.setTitle(request.getTitle());
+        expense.setAmount(request.getAmount());
+        expense.setCategory(request.getCategory());
+        expense.setExpenseDate(request.getExpenseDate());
+        expense.setDescription(request.getDescription());
+
+        return expense;
+    }
+
+    // Entity to Response DTO
+    public ExpenseResponseDTO toResponseDTO(Expense expense) {
+
+        return new ExpenseResponseDTO(
+            expense.getId(),
+            expense.getTitle(),
+            expense.getAmount(),
+            expense.getCategory(),
+            expense.getExpenseDate(),
+            expense.getDescription()
+        );
+    }
+
+    // Update existing Entity using Request DTO
+    public void updateEntity(
+            Expense existingExpense,
+            ExpenseRequestDTO request) {
+
+        existingExpense.setTitle(request.getTitle());
+        existingExpense.setAmount(request.getAmount());
+        existingExpense.setCategory(request.getCategory());
+        existingExpense.setExpenseDate(request.getExpenseDate());
+        existingExpense.setDescription(request.getDescription());
+    }
+}

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Expense Tracker</title>
+
+    <link rel="stylesheet"
+          th:href="@{/css/style.css}">
+
+</head>
+
+<body>
+
+    <!-- NAVIGATION BAR -->
+
+    <header class="navbar">
+        <h2>Expense Tracker</h2>
+    </header>
+
+    <main class="container">
+
+
+        <!-- DASHBOARD HEADER -->
+
+        <div class="dashboard-header">
+
+            <div>
+
+                <h1>Dashboard</h1>
+
+                <p class="subtitle">
+                    Manage and track your daily expenses
+                </p>
+
+            </div>
+
+            <a th:href="@{/dashboard/add}"
+               class="btn-primary">
+
+                + Add Expense
+
+            </a>
+
+        </div>
+
+
+        <!-- SUCCESS MESSAGE -->
+
+        <div class="success-message"
+             th:if="${successMessage != null}"
+             th:text="${successMessage}">
+        </div>
+
+
+        <!-- ERROR MESSAGE -->
+
+        <div class="error-alert"
+             th:if="${errorMessage != null}"
+             th:text="${errorMessage}">
+        </div>
+
+
+        <!-- SUMMARY CARDS -->
+
+        <div class="summary">
+
+            <div class="card">
+
+                <p>Total Expenses</p>
+
+                <h2 th:text="${'₹' + totalAmount}">
+                    ₹0
+                </h2>
+
+            </div>
+
+            <div class="card">
+
+                <p>Total Transactions</p>
+
+                <h2 th:text="${totalTransactions}">
+                    0
+                </h2>
+
+            </div>
+
+        </div>
+
+
+        <!-- EXPENSE HISTORY -->
+
+        <div class="table-container">
+
+            <h2>Expense History</h2>
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>S.No.</th>
+                        <th>Title</th>
+                        <th>Amount</th>
+                        <th>Category</th>
+                        <th>Date</th>
+                        <th>Description</th>
+                        <th>Actions</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    <tr th:each="expense, stat : ${expenses}">
+
+
+                        <!-- SERIAL NUMBER -->
+
+                        <td th:text="${stat.count}">
+                        </td>
+
+
+                        <!-- EXPENSE TITLE -->
+
+                        <td th:text="${expense.title}">
+                        </td>
+
+
+                        <!-- EXPENSE AMOUNT -->
+
+                        <td th:text="${'₹' + expense.amount}">
+                        </td>
+
+
+                        <!-- CATEGORY -->
+
+                        <td th:text="${expense.category}">
+                        </td>
+
+
+                        <!-- EXPENSE DATE -->
+
+                        <td th:text="${expense.expenseDate}">
+                        </td>
+
+
+                        <!-- DESCRIPTION -->
+
+                        <td th:text="${expense.description}">
+                        </td>
+
+
+                        <!-- ACTION BUTTONS -->
+
+                        <td>
+
+                            <div class="action-buttons">
+
+
+                                <!-- EDIT BUTTON -->
+
+                                <a
+                                  th:href="@{/dashboard/edit/{id}(id=${expense.id})}"
+                                  class="btn-edit">
+
+                                    Edit
+
+                                </a>
+
+
+                                <!-- DELETE BUTTON -->
+
+                                <form
+                                  th:action="@{/dashboard/delete/{id}(id=${expense.id})}"
+                                  method="post"
+                                  onsubmit="return confirm('Are you sure you want to delete this expense?');">
+
+                                    <button type="submit"
+                                            class="btn-delete">
+
+                                        Delete
+
+                                    </button>
+
+                                </form>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+
+                    <!-- EMPTY TABLE MESSAGE -->
+
+                    <tr th:if="${#lists.isEmpty(expenses)}">
+
+                        <td colspan="7"
+                            class="empty-message">
+
+                            No expenses found.
+
+                        </td>
+
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </main>
+
+</body>
+
+</html>
