@@ -129,7 +129,7 @@ public class ExpenseService {
 
         return repository.findById(id)
             .orElseThrow(() ->
-                new ExpenseNotFoundException(
+                new ExpenseNotFoundException( //it defines the exception object being thrown
                     "Expense not found with ID: " + id
                 )
             );

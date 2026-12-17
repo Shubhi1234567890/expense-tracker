@@ -10,7 +10,7 @@ import jakarta.persistence.Column;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-@Entity
+@Entity //It represents a persistent entity.(JPA) -> It uses ORM method to map java objects to MySQL table.
 @Table(name = "expenses")
 public class Expense {
 
