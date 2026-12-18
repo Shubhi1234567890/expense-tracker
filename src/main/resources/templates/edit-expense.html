@@ -3,180 +3,216 @@
       xmlns:th="http://www.thymeleaf.org">
 
 <head>
-
     <meta charset="UTF-8">
-
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
     <title>Edit Expense</title>
-
-    <link rel="stylesheet"
-          th:href="@{/css/style.css}">
-
+    <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 
 <body>
 
-    <header class="navbar">
-        <h2>Expense Tracker</h2>
-    </header>
+<header class="navbar">
+    <h2>Expense Tracker</h2>
+</header>
 
-    <main class="container">
+<main class="container">
 
-        <div class="form-container">
+    <div class="form-container">
 
-            <h1>Edit Expense</h1>
+        <h1>Edit Expense</h1>
 
-            <p class="subtitle">
-                Update your expense details.
-            </p>
+        <p class="subtitle">
+            Update your expense details.
+        </p>
 
-            <form
-                th:action="@{/dashboard/edit/{id}(id=${expenseId})}"
-                th:object="${expense}"
-                method="post">
+        <form th:action="@{/dashboard/edit/{id}(id=${expenseId})}"
+              th:object="${expense}"
+              method="post">
 
+            <!-- TITLE -->
 
-                <!-- TITLE -->
+            <div class="form-group">
 
-                <div class="form-group">
+                <label for="title">Expense Title *</label>
 
-                    <label for="title">
-                        Expense Title *
-                    </label>
+                <input type="text"
+                       th:field="*{title}"
+                       placeholder="Enter expense title"
+                       required>
 
-                    <input type="text"
-                           th:field="*{title}"
-                           placeholder="Enter expense title"
-                           required>
+                <p class="error-message"
+                   th:if="${#fields.hasErrors('title')}"
+                   th:errors="*{title}">
+                </p>
 
-                    <p class="error-message"
-                       th:if="${#fields.hasErrors('title')}"
-                       th:errors="*{title}">
-                    </p>
+            </div>
 
-                </div>
+            <!-- AMOUNT -->
 
+            <div class="form-group">
 
-                <!-- AMOUNT -->
+                <label for="amount">Amount (₹) *</label>
 
-                <div class="form-group">
+                <input type="number"
+                       th:field="*{amount}"
+                       step="0.01"
+                       min="0.01"
+                       required>
 
-                    <label for="amount">
-                        Amount (₹) *
-                    </label>
+                <p class="error-message"
+                   th:if="${#fields.hasErrors('amount')}"
+                   th:errors="*{amount}">
+                </p>
 
-                    <input type="number"
-                           th:field="*{amount}"
-                           step="0.01"
-                           min="0.01"
-                           required>
+            </div>
 
-                    <p class="error-message"
-                       th:if="${#fields.hasErrors('amount')}"
-                       th:errors="*{amount}">
-                    </p>
+            <!-- CATEGORY -->
 
-                </div>
+            <div class="form-group">
 
+                <label for="category">Category *</label>
 
-                <!-- CATEGORY -->
+                <select th:field="*{category}" required>
 
-                <div class="form-group">
+                    <option value="">Select Category</option>
 
-                    <label for="category">
-                        Category *
-                    </label>
+                    <option th:each="cat : ${categories}"
+                            th:value="${cat.name()}"
+                            th:text="${cat.name()}">
+                    </option>
 
-                    <input type="text"
-                           th:field="*{category}"
-                           list="categories"
-                           required>
+                </select>
 
-                    <datalist id="categories">
+                <p class="error-message"
+                   th:if="${#fields.hasErrors('category')}"
+                   th:errors="*{category}">
+                </p>
 
-                        <option value="FOOD"></option>
-                        <option value="TRAVEL"></option>
-                        <option value="SHOPPING"></option>
-                        <option value="BILLS"></option>
-                        <option value="HEALTH"></option>
-                        <option value="ENTERTAINMENT"></option>
-                        <option value="OTHER"></option>
+            </div>
 
-                    </datalist>
+            <!-- CUSTOM CATEGORY -->
 
-                    <p class="error-message"
-                       th:if="${#fields.hasErrors('category')}"
-                       th:errors="*{category}">
-                    </p>
+            <div class="form-group"
+                 id="customCategoryGroup"
+                 style="display: none;">
 
-                </div>
+                <label for="customCategory">
+                    Custom Category *
+                </label>
 
+                <input type="text"
+                       th:field="*{customCategory}"
+                       placeholder="Enter custom category"
+                       pattern="[A-Za-z]+( [A-Za-z]+)*"
+                       maxlength="50"
+                       title="Only letters and spaces are allowed">
 
-                <!-- EXPENSE DATE -->
+                <p class="error-message"
+                   th:if="${#fields.hasErrors('customCategory')}"
+                   th:errors="*{customCategory}">
+                </p>
 
-                <div class="form-group">
+                <p class="error-message"
+                   th:if="${#fields.hasErrors('customCategoryValid')}"
+                   th:errors="*{customCategoryValid}">
+                </p>
 
-                    <label for="expenseDate">
-                        Expense Date *
-                    </label>
+            </div>
 
-                    <input type="date"
-                           th:field="*{expenseDate}"
-                           required>
+            <!-- EXPENSE DATE -->
 
-                    <p class="error-message"
-                       th:if="${#fields.hasErrors('expenseDate')}"
-                       th:errors="*{expenseDate}">
-                    </p>
+            <div class="form-group">
 
-                </div>
+                <label for="expenseDate">Expense Date *</label>
 
+                <input type="date"
+                       th:field="*{expenseDate}"
+                       required>
 
-                <!-- DESCRIPTION -->
+                <p class="error-message"
+                   th:if="${#fields.hasErrors('expenseDate')}"
+                   th:errors="*{expenseDate}">
+                </p>
 
-                <div class="form-group">
+            </div>
 
-                    <label for="description">
-                        Description
-                    </label>
+            <!-- DESCRIPTION -->
 
-                    <textarea th:field="*{description}"
-                              rows="4"
-                              placeholder="Enter description">
-                    </textarea>
+            <div class="form-group">
 
-                    <p class="error-message"
-                       th:if="${#fields.hasErrors('description')}"
-                       th:errors="*{description}">
-                    </p>
+                <label for="description">Description</label>
 
-                </div>
+                <textarea th:field="*{description}"
+                          rows="4"
+                          placeholder="Enter description"></textarea>
 
+                <p class="error-message"
+                   th:if="${#fields.hasErrors('description')}"
+                   th:errors="*{description}">
+                </p>
 
-                <!-- BUTTONS -->
+            </div>
 
-                <div class="form-actions">
+            <!-- BUTTONS -->
 
-                    <a th:href="@{/dashboard}"
-                       class="btn-secondary">
-                        Cancel
-                    </a>
+            <div class="form-actions">
 
-                    <button type="submit"
-                            class="btn-primary">
-                        Update Expense
-                    </button>
+                <a th:href="@{/dashboard}"
+                   class="btn-secondary">
+                    Cancel
+                </a>
 
-                </div>
+                <button type="submit"
+                        class="btn-primary">
+                    Update Expense
+                </button>
 
-            </form>
+            </div>
 
-        </div>
+        </form>
 
-    </main>
+    </div>
+
+</main>
+
+<!-- CUSTOM CATEGORY JAVASCRIPT -->
+
+<script>
+
+    const category = document.getElementById("category");
+
+    const customCategoryGroup =
+        document.getElementById("customCategoryGroup");
+
+    const customCategory =
+        document.getElementById("customCategory");
+
+    function toggleCustomCategory() {
+
+        const isOther = category.value === "OTHER";
+
+        customCategoryGroup.style.display =
+            isOther ? "block" : "none";
+
+        customCategory.required = isOther;
+
+        customCategory.disabled = !isOther;
+
+        if (!isOther) {
+            customCategory.value = "";
+        }
+    }
+
+    category.addEventListener(
+        "change",
+        toggleCustomCategory
+    );
+
+    toggleCustomCategory();
+
+</script>
 
 </body>
-
 </html>

@@ -1,5 +1,6 @@
 package com.example.expensetracker.controller;
 
+import com.example.expensetracker.entity.ExpenseCategory;
 import com.example.expensetracker.service.ExpenseService;
 import com.example.expensetracker.dto.ExpenseResponseDTO;
 import com.example.expensetracker.dto.ExpenseRequestDTO;
@@ -26,6 +27,14 @@ public class ExpenseViewController {
 
     public ExpenseViewController(ExpenseService service) {
         this.service = service;
+    }
+
+
+    // PROVIDE ENUM CATEGORIES TO THYMELEAF
+
+    @ModelAttribute("categories")
+    public ExpenseCategory[] categories() {
+        return ExpenseCategory.values();
     }
 
 
@@ -116,6 +125,12 @@ public class ExpenseViewController {
             expense.setAmount(existingExpense.getAmount());
 
             expense.setCategory(existingExpense.getCategory());
+
+            // POPULATE EXISTING CUSTOM CATEGORY
+
+            expense.setCustomCategory(
+                    existingExpense.getCustomCategory()
+            );
 
             expense.setExpenseDate(
                     existingExpense.getExpenseDate()

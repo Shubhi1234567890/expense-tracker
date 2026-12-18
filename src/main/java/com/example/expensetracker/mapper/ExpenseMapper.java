@@ -1,6 +1,9 @@
 package com.example.expensetracker.mapper;
 
 import com.example.expensetracker.entity.Expense;
+
+import com.example.expensetracker.entity.ExpenseCategory;
+
 import com.example.expensetracker.dto.ExpenseRequestDTO;
 import com.example.expensetracker.dto.ExpenseResponseDTO;
 
@@ -17,6 +20,11 @@ public class ExpenseMapper {
         expense.setTitle(request.getTitle());
         expense.setAmount(request.getAmount());
         expense.setCategory(request.getCategory());
+        expense.setCustomCategory(
+            request.getCategory() == ExpenseCategory.OTHER
+                ? request.getCustomCategory()
+                : null
+        );
         expense.setExpenseDate(request.getExpenseDate());
         expense.setDescription(request.getDescription());
 
@@ -31,6 +39,7 @@ public class ExpenseMapper {
             expense.getTitle(),
             expense.getAmount(),
             expense.getCategory(),
+            expense.getCustomCategory(),
             expense.getExpenseDate(),
             expense.getDescription()
         );
@@ -44,6 +53,11 @@ public class ExpenseMapper {
         existingExpense.setTitle(request.getTitle());
         existingExpense.setAmount(request.getAmount());
         existingExpense.setCategory(request.getCategory());
+        existingExpense.setCustomCategory(
+            request.getCategory() == ExpenseCategory.OTHER
+                ? request.getCustomCategory()
+                : null
+        );
         existingExpense.setExpenseDate(request.getExpenseDate());
         existingExpense.setDescription(request.getDescription());
     }

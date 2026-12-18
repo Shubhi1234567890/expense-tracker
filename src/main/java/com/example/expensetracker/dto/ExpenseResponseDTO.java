@@ -2,13 +2,15 @@ package com.example.expensetracker.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import com.example.expensetracker.entity.ExpenseCategory;
 
 public class ExpenseResponseDTO {
 
     private Long id;
     private String title;
     private BigDecimal amount;
-    private String category;
+    private ExpenseCategory category;
+    private String customCategory;
     private LocalDate expenseDate;
     private String description;
 
@@ -16,7 +18,8 @@ public class ExpenseResponseDTO {
             Long id,
             String title,
             BigDecimal amount,
-            String category,
+            ExpenseCategory category,
+            String customCategory,
             LocalDate expenseDate,
             String description) {
 
@@ -24,6 +27,7 @@ public class ExpenseResponseDTO {
         this.title = title;
         this.amount = amount;
         this.category = category;
+        this.customCategory = customCategory;
         this.expenseDate = expenseDate;
         this.description = description;
     }
@@ -40,8 +44,12 @@ public class ExpenseResponseDTO {
         return amount;
     }
 
-    public String getCategory() {
+    public ExpenseCategory getCategory() {
         return category;
+    }
+
+    public String getCustomCategory() {
+        return customCategory;
     }
 
     public LocalDate getExpenseDate() {

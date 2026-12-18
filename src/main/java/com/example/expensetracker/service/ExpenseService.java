@@ -1,6 +1,7 @@
 package com.example.expensetracker.service;
 
 import com.example.expensetracker.entity.Expense;
+import com.example.expensetracker.entity.ExpenseCategory;
 import com.example.expensetracker.repository.ExpenseRepository;
 import com.example.expensetracker.dto.ExpenseRequestDTO;
 import com.example.expensetracker.dto.ExpenseResponseDTO;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Locale;
 import java.util.ArrayList;
 
 @Service
@@ -32,6 +34,8 @@ public class ExpenseService {
             ExpenseRequestDTO request) {
 
         validateAmount(request.getAmount());
+
+        validateCustomCategory(request);
 
         Expense expense = mapper.toEntity(request);
 
@@ -75,6 +79,8 @@ public class ExpenseService {
 
         validateAmount(request.getAmount());
 
+        validateCustomCategory(request);
+
         mapper.updateEntity(existingExpense, request);
 
         Expense updatedExpense =
@@ -96,7 +102,11 @@ public class ExpenseService {
             String category) {
 
         List<Expense> expenses =
-                repository.findByCategoryIgnoreCase(category);
+                repository.findByCategory(
+                    ExpenseCategory.valueOf(
+                        category.trim().toUpperCase(Locale.ROOT)
+                    )
+                );
 
         List<ExpenseResponseDTO> responseList =
                 new ArrayList<>();
@@ -129,7 +139,7 @@ public class ExpenseService {
 
         return repository.findById(id)
             .orElseThrow(() ->
-                new ExpenseNotFoundException( //it defines the exception object being thrown
+                new ExpenseNotFoundException(
                     "Expense not found with ID: " + id
                 )
             );
@@ -144,6 +154,44 @@ public class ExpenseService {
             throw new IllegalArgumentException(
                 "Expense amount must be positive"
             );
+        }
+    }
+
+    // VALIDATE CATEGORY AND CUSTOM CATEGORY
+    private void validateCustomCategory(
+            ExpenseRequestDTO request) {
+
+        if (request.getCategory() == null) {
+
+            throw new IllegalArgumentException(
+                "Category is required"
+            );
+        }
+
+        if (request.getCategory() == ExpenseCategory.OTHER) {
+
+            String custom = request.getCustomCategory();
+
+            if (custom == null || custom.isBlank()) {
+
+                throw new IllegalArgumentException(
+                    "Custom category is required"
+                );
+            }
+
+            if (custom.length() > 50) {
+
+                throw new IllegalArgumentException(
+                    "Custom category cannot exceed 50 characters"
+                );
+            }
+
+            if (!custom.matches("[A-Za-z]+( [A-Za-z]+)*")) {
+
+                throw new IllegalArgumentException(
+                    "Custom category must contain only letters and spaces"
+                );
+            }
         }
     }
 }

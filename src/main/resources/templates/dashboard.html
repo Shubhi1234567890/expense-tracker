@@ -26,7 +26,6 @@
 
     <main class="container">
 
-
         <!-- DASHBOARD HEADER -->
 
         <div class="dashboard-header">
@@ -122,7 +121,6 @@
 
                     <tr th:each="expense, stat : ${expenses}">
 
-
                         <!-- SERIAL NUMBER -->
 
                         <td th:text="${stat.count}">
@@ -141,9 +139,14 @@
                         </td>
 
 
-                        <!-- CATEGORY -->
+                        <!-- CATEGORY AND CUSTOM CATEGORY -->
 
-                        <td th:text="${expense.category}">
+                        <td th:text="${expense.category != null
+                            and expense.category.name() == 'OTHER'
+                            and expense.customCategory != null
+                            and !#strings.isEmpty(expense.customCategory)
+                            ? expense.customCategory
+                            : expense.category}">
                         </td>
 
 
@@ -164,7 +167,6 @@
                         <td>
 
                             <div class="action-buttons">
-
 
                                 <!-- EDIT BUTTON -->
 

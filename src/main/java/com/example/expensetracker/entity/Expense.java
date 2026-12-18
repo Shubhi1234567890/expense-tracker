@@ -2,6 +2,9 @@ package com.example.expensetracker.entity;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+import com.example.expensetracker.entity.ExpenseCategory;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.EnumType;
 import jakarta.persistence.Id;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -25,7 +28,11 @@ public class Expense {
     private BigDecimal amount;
 
     @Column(nullable = false, length = 50)
-    private String category;
+    @Enumerated(EnumType.STRING)
+    private ExpenseCategory category;
+
+    @Column(name = "custom_category", length = 100)
+    private String customCategory;
 
     @Column(name = "expense_date", nullable = false)
     private LocalDate expenseDate;
@@ -39,7 +46,7 @@ public class Expense {
 
     // Parameterized constructor
     public Expense(String title, BigDecimal amount,
-                   String category, LocalDate expenseDate,
+                   ExpenseCategory category, LocalDate expenseDate,
                    String description) {
 
         this.title = title;
@@ -75,12 +82,18 @@ public class Expense {
         this.amount = amount;
     }
 
-    public String getCategory() {
+    public ExpenseCategory getCategory() {
         return category;
     }
 
-    public void setCategory(String category) {
+    public void setCategory(ExpenseCategory category) {
         this.category = category;
+    }
+    public String getCustomCategory() {
+    return customCategory;
+}
+    public void setCustomCategory(String customCategory) {
+        this.customCategory = customCategory;
     }
 
     public LocalDate getExpenseDate() {
