@@ -1,0 +1,93 @@
+package com.example.expensetracker.exception;
+
+import com.example.expensetracker.controller.ExpenseViewController;
+
+import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.http.HttpStatus;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+@ControllerAdvice(
+    assignableTypes = ExpenseViewController.class
+)
+public class WebExceptionHandler {
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(WebExceptionHandler.class);
+
+
+    // 404 - EXPENSE NOT FOUND
+
+    @ExceptionHandler(ExpenseNotFoundException.class)
+    public ModelAndView handleExpenseNotFound(
+            ExpenseNotFoundException ex) {
+
+        ModelAndView view = new ModelAndView("error/404");
+
+        view.addObject("message", ex.getMessage());
+
+        view.setStatus(HttpStatus.NOT_FOUND);
+
+        return view;
+    }
+
+
+    // 400 - INVALID ARGUMENT
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ModelAndView handleInvalidArgument(
+            IllegalArgumentException ex) {
+
+        ModelAndView view = new ModelAndView("error/400");
+
+        view.addObject("message", ex.getMessage());
+
+        view.setStatus(HttpStatus.BAD_REQUEST);
+
+        return view;
+    }
+
+
+    // 400 - INVALID ID FORMAT
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ModelAndView handleTypeMismatch(
+            MethodArgumentTypeMismatchException ex) {
+
+        ModelAndView view = new ModelAndView("error/400");
+
+        view.addObject(
+            "message",
+            "Invalid value provided for " + ex.getName()
+        );
+
+        view.setStatus(HttpStatus.BAD_REQUEST);
+
+        return view;
+    }
+
+
+    // 500 - UNEXPECTED SERVER ERROR
+
+    @ExceptionHandler(Exception.class)
+    public ModelAndView handleGeneralException(
+            Exception ex) {
+
+        logger.error("Unexpected web application error", ex);
+
+        ModelAndView view = new ModelAndView("error/500");
+
+        view.addObject(
+            "message",
+            "Something went wrong. Please try again."
+        );
+
+        view.setStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+
+        return view;
+    }
+}

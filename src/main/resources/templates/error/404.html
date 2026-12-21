@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>404 - Not Found</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+
+<body>
+
+<header class="navbar">
+    <h2>Expense Tracker</h2>
+</header>
+
+<main class="container">
+
+    <div class="error-container">
+
+        <h1>404</h1>
+
+        <h2>Not Found</h2>
+
+        <p th:text="${message != null and !#strings.isEmpty(message)
+                     ? message
+                     : 'The requested page or expense does not exist.'}">
+        </p>
+
+        <a th:href="@{/dashboard}" class="btn-primary">
+            Back to Dashboard
+        </a>
+
+    </div>
+
+</main>
+
+</body>
+</html>

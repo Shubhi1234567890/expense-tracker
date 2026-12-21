@@ -4,7 +4,6 @@ import com.example.expensetracker.entity.ExpenseCategory;
 import com.example.expensetracker.service.ExpenseService;
 import com.example.expensetracker.dto.ExpenseResponseDTO;
 import com.example.expensetracker.dto.ExpenseRequestDTO;
-import com.example.expensetracker.exception.ExpenseNotFoundException;
 
 import jakarta.validation.Valid;
 
@@ -109,52 +108,37 @@ public class ExpenseViewController {
     @GetMapping("/dashboard/edit/{id}")
     public String showEditExpenseForm(
             @PathVariable("id") Long id,
-            Model model,
-            RedirectAttributes redirectAttributes) {
+            Model model) {
 
-        try {
+        ExpenseResponseDTO existingExpense =
+                service.getExpenseById(id);
 
-            ExpenseResponseDTO existingExpense =
-                    service.getExpenseById(id);
+        ExpenseRequestDTO expense =
+                new ExpenseRequestDTO();
 
-            ExpenseRequestDTO expense =
-                    new ExpenseRequestDTO();
+        expense.setTitle(existingExpense.getTitle());
 
-            expense.setTitle(existingExpense.getTitle());
+        expense.setAmount(existingExpense.getAmount());
 
-            expense.setAmount(existingExpense.getAmount());
+        expense.setCategory(existingExpense.getCategory());
 
-            expense.setCategory(existingExpense.getCategory());
+        expense.setCustomCategory(
+                existingExpense.getCustomCategory()
+        );
 
-            // POPULATE EXISTING CUSTOM CATEGORY
+        expense.setExpenseDate(
+                existingExpense.getExpenseDate()
+        );
 
-            expense.setCustomCategory(
-                    existingExpense.getCustomCategory()
-            );
+        expense.setDescription(
+                existingExpense.getDescription()
+        );
 
-            expense.setExpenseDate(
-                    existingExpense.getExpenseDate()
-            );
+        model.addAttribute("expense", expense);
 
-            expense.setDescription(
-                    existingExpense.getDescription()
-            );
+        model.addAttribute("expenseId", id);
 
-            model.addAttribute("expense", expense);
-
-            model.addAttribute("expenseId", id);
-
-            return "edit-expense";
-
-        } catch (ExpenseNotFoundException ex) {
-
-            redirectAttributes.addFlashAttribute(
-                    "errorMessage",
-                    ex.getMessage()
-            );
-
-            return "redirect:/dashboard";
-        }
+        return "edit-expense";
     }
 
 
@@ -180,22 +164,12 @@ public class ExpenseViewController {
             return "edit-expense";
         }
 
-        try {
+        service.updateExpense(id, expense);
 
-            service.updateExpense(id, expense);
-
-            redirectAttributes.addFlashAttribute(
-                    "successMessage",
-                    "Expense updated successfully!"
-            );
-
-        } catch (ExpenseNotFoundException ex) {
-
-            redirectAttributes.addFlashAttribute(
-                    "errorMessage",
-                    ex.getMessage()
-            );
-        }
+        redirectAttributes.addFlashAttribute(
+                "successMessage",
+                "Expense updated successfully!"
+        );
 
         return "redirect:/dashboard";
     }
@@ -209,22 +183,12 @@ public class ExpenseViewController {
 
             RedirectAttributes redirectAttributes) {
 
-        try {
+        service.deleteExpense(id);
 
-            service.deleteExpense(id);
-
-            redirectAttributes.addFlashAttribute(
-                    "successMessage",
-                    "Expense deleted successfully!"
-            );
-
-        } catch (ExpenseNotFoundException ex) {
-
-            redirectAttributes.addFlashAttribute(
-                    "errorMessage",
-                    ex.getMessage()
-            );
-        }
+        redirectAttributes.addFlashAttribute(
+                "successMessage",
+                "Expense deleted successfully!"
+        );
 
         return "redirect:/dashboard";
     }

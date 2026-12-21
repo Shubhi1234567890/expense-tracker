@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>400 - Bad Request</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+
+<body>
+
+<header class="navbar">
+    <h2>Expense Tracker</h2>
+</header>
+
+<main class="container">
+
+    <div class="error-container">
+
+        <h1>400</h1>
+
+        <h2>Bad Request</h2>
+
+        <p th:text="${message != null and !#strings.isEmpty(message)
+                     ? message
+                     : 'The request contains invalid information.'}">
+        </p>
+
+        <a th:href="@{/dashboard}" class="btn-primary">
+            Back to Dashboard
+        </a>
+
+    </div>
+
+</main>
+
+</body>
+</html>
