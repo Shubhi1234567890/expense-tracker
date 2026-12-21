@@ -121,17 +121,10 @@ public class ExpenseService {
         return responseList;
     }
 
-    // TOTAL EXPENSES
+    // TOTAL EXPENSES - DATABASE LEVEL CALCULATION
     public BigDecimal getTotalExpenses() {
 
-        BigDecimal total = BigDecimal.ZERO;
-
-        for (Expense expense : repository.findAll()) {
-
-            total = total.add(expense.getAmount());
-        }
-
-        return total;
+        return repository.calculateTotalExpenses();
     }
 
     // FIND ENTITY BY ID
@@ -194,4 +187,4 @@ public class ExpenseService {
             }
         }
     }
-}
+}   

@@ -3,6 +3,7 @@ package com.example.expensetracker.service;
 import com.example.expensetracker.dto.ExpenseRequestDTO;
 import com.example.expensetracker.dto.ExpenseResponseDTO;
 import com.example.expensetracker.entity.Expense;
+import com.example.expensetracker.entity.ExpenseCategory;
 import com.example.expensetracker.repository.ExpenseRepository;
 import com.example.expensetracker.mapper.ExpenseMapper;
 import com.example.expensetracker.exception.ExpenseNotFoundException;
@@ -54,7 +55,7 @@ class ExpenseServiceTest {
         expense.setId(1L);
         expense.setTitle("Lunch");
         expense.setAmount(new BigDecimal("150.00"));
-        expense.setCategory("FOOD");
+        expense.setCategory(ExpenseCategory.FOOD);
         expense.setExpenseDate(LocalDate.of(2026, 12, 8));
         expense.setDescription("Office cafeteria");
 
@@ -65,7 +66,7 @@ class ExpenseServiceTest {
 
         request.setTitle("Lunch");
         request.setAmount(new BigDecimal("150.00"));
-        request.setCategory("FOOD");
+        request.setCategory(ExpenseCategory.FOOD);
         request.setExpenseDate(LocalDate.of(2026, 12, 8));
         request.setDescription("Office cafeteria");
     }
@@ -109,7 +110,10 @@ class ExpenseServiceTest {
                 response.getAmount()
         );
 
-        assertEquals("FOOD", response.getCategory());
+        assertEquals(
+                ExpenseCategory.FOOD,
+                response.getCategory()
+        );
 
         verify(repository).save(any(Expense.class));
     }
@@ -273,7 +277,7 @@ class ExpenseServiceTest {
 
         // Arrange
 
-        when(repository.findByCategoryIgnoreCase("FOOD"))
+        when(repository.findByCategory(ExpenseCategory.FOOD))
                 .thenReturn(List.of(expense));
 
 
@@ -288,12 +292,12 @@ class ExpenseServiceTest {
         assertEquals(1, expenses.size());
 
         assertEquals(
-                "FOOD",
+                ExpenseCategory.FOOD,
                 expenses.get(0).getCategory()
         );
 
         verify(repository)
-                .findByCategoryIgnoreCase("FOOD");
+                .findByCategory(ExpenseCategory.FOOD);
     }
 
 
@@ -304,18 +308,11 @@ class ExpenseServiceTest {
 
         // Arrange
 
-        Expense secondExpense = new Expense();
+        BigDecimal expectedTotal =
+                new BigDecimal("600.00");
 
-        secondExpense.setId(2L);
-        secondExpense.setTitle("Book");
-        secondExpense.setAmount(new BigDecimal("450.00"));
-        secondExpense.setCategory("SHOPPING");
-
-
-        when(repository.findAll())
-                .thenReturn(
-                        List.of(expense, secondExpense)
-                );
+        when(repository.calculateTotalExpenses())
+                .thenReturn(expectedTotal);
 
 
         // Act
@@ -326,12 +323,12 @@ class ExpenseServiceTest {
 
         // Assert
 
-        assertEquals(
-                new BigDecimal("600.00"),
-                total
-        );
+        assertEquals(expectedTotal, total);
 
-        verify(repository).findAll();
+        verify(repository, times(1))
+                .calculateTotalExpenses();
+
+        verify(repository, never()).findAll();
     }
 
 
@@ -342,8 +339,8 @@ class ExpenseServiceTest {
 
         // Arrange
 
-        when(repository.findAll())
-                .thenReturn(List.of());
+        when(repository.calculateTotalExpenses())
+                .thenReturn(BigDecimal.ZERO);
 
 
         // Act
@@ -356,7 +353,10 @@ class ExpenseServiceTest {
 
         assertEquals(BigDecimal.ZERO, total);
 
-        verify(repository).findAll();
+        verify(repository, times(1))
+                .calculateTotalExpenses();
+
+        verify(repository, never()).findAll();
     }
 
 

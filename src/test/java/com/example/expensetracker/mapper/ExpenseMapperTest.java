@@ -2,6 +2,7 @@ package com.example.expensetracker.mapper;
 
 import com.example.expensetracker.dto.ExpenseRequestDTO;
 import com.example.expensetracker.entity.Expense;
+import com.example.expensetracker.entity.ExpenseCategory;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,11 +32,12 @@ class ExpenseMapperTest {
     void testToEntity(
             String title,
             BigDecimal amount,
-            String category,
+            ExpenseCategory category,
             LocalDate expenseDate,
             String description) {
 
         // Arrange
+
         ExpenseRequestDTO request = new ExpenseRequestDTO();
 
         request.setTitle(title);
@@ -45,9 +47,11 @@ class ExpenseMapperTest {
         request.setDescription(description);
 
         // Act
+
         Expense expense = mapper.toEntity(request);
 
         // Assert
+
         assertNotNull(expense);
         assertNull(expense.getId());
 
