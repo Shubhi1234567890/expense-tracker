@@ -25,6 +25,7 @@ import java.util.Objects;
 
 @Service
 @Validated
+@Transactional(readOnly = true)
 public class ExpenseService {
 
     private final ExpenseRepository repository;
@@ -38,7 +39,9 @@ public class ExpenseService {
         this.mapper = mapper;
     }
 
-    // CREATE
+    // CREATE - WRITE TRANSACTION
+
+    @Transactional
     public ExpenseResponseDTO addExpense(
             @NotNull @Valid ExpenseRequestDTO request) {
 
@@ -51,7 +54,9 @@ public class ExpenseService {
         return mapper.toResponseDTO(savedExpense);
     }
 
-    // READ ALL
+
+    // READ ALL - READ-ONLY TRANSACTION
+
     public List<ExpenseResponseDTO> getAllExpenses() {
 
         List<Expense> expenses = repository.findAll();
@@ -69,7 +74,9 @@ public class ExpenseService {
         return responseList;
     }
 
-    // READ BY ID
+
+    // READ BY ID - READ-ONLY TRANSACTION
+
     public ExpenseResponseDTO getExpenseById(Long id) {
 
         Expense expense = findExpense(id);
@@ -77,7 +84,9 @@ public class ExpenseService {
         return mapper.toResponseDTO(expense);
     }
 
-    // UPDATE WITH OPTIMISTIC LOCKING
+
+    // UPDATE WITH OPTIMISTIC LOCKING - WRITE TRANSACTION
+
     @Transactional
     public ExpenseResponseDTO updateExpense(
             Long id,
@@ -97,7 +106,10 @@ public class ExpenseService {
         return mapper.toResponseDTO(updatedExpense);
     }
 
-    // DELETE
+
+    // DELETE - WRITE TRANSACTION
+
+    @Transactional
     public void deleteExpense(Long id) {
 
         Expense expense = findExpense(id);
@@ -105,7 +117,9 @@ public class ExpenseService {
         repository.delete(expense);
     }
 
-    // FILTER BY CATEGORY
+
+    // FILTER BY CATEGORY - READ-ONLY TRANSACTION
+
     public List<ExpenseResponseDTO> getExpensesByCategory(
             String category) {
 
@@ -128,13 +142,17 @@ public class ExpenseService {
         return responseList;
     }
 
-    // TOTAL EXPENSES - DATABASE LEVEL CALCULATION
+
+    // TOTAL EXPENSES - READ-ONLY TRANSACTION
+
     public BigDecimal getTotalExpenses() {
 
         return repository.calculateTotalExpenses();
     }
 
+
     // FIND ENTITY BY ID
+
     private Expense findExpense(Long id) {
 
         return repository.findById(id)
@@ -145,7 +163,9 @@ public class ExpenseService {
             );
     }
 
+
     // VALIDATE VERSION - OPTIMISTIC LOCKING
+
     private void validateVersion(
             ExpenseRequestDTO request,
             Expense existingExpense) {
@@ -168,7 +188,9 @@ public class ExpenseService {
         }
     }
 
+
     // VALIDATE CATEGORY AND CUSTOM CATEGORY
+
     private void validateCustomCategory(
             ExpenseRequestDTO request) {
 
@@ -206,7 +228,9 @@ public class ExpenseService {
         }
     }
 
+
     // VALIDATE AND CONVERT CATEGORY FILTER
+
     private ExpenseCategory parseCategory(String category) {
 
         if (category == null || category.isBlank()) {
