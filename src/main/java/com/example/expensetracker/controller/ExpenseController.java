@@ -23,7 +23,7 @@ public class ExpenseController {
         this.service = service;
     }
 
-    // CREATE
+    // CREATE WITH DTO VALIDATION
     @PostMapping
     public ResponseEntity<ExpenseResponseDTO> addExpense(
             @Valid @RequestBody ExpenseRequestDTO request) {
@@ -51,7 +51,7 @@ public class ExpenseController {
         return service.getExpenseById(id);
     }
 
-    // UPDATE
+    // UPDATE WITH DTO VALIDATION
     @PutMapping("/{id}")
     public ExpenseResponseDTO updateExpense(
             @PathVariable("id") Long id,

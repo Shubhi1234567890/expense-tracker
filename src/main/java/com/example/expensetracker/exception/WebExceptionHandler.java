@@ -2,6 +2,8 @@ package com.example.expensetracker.exception;
 
 import com.example.expensetracker.controller.ExpenseViewController;
 
+import jakarta.validation.ConstraintViolationException;
+
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.servlet.ModelAndView;
@@ -11,6 +13,8 @@ import org.springframework.dao.OptimisticLockingFailureException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.util.stream.Collectors;
 
 @ControllerAdvice(
     assignableTypes = ExpenseViewController.class
@@ -46,6 +50,29 @@ public class WebExceptionHandler {
         ModelAndView view = new ModelAndView("error/400");
 
         view.addObject("message", ex.getMessage());
+
+        view.setStatus(HttpStatus.BAD_REQUEST);
+
+        return view;
+    }
+
+
+    // 400 - SERVICE LEVEL VALIDATION ERROR
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ModelAndView handleConstraintViolation(
+            ConstraintViolationException ex) {
+
+        ModelAndView view = new ModelAndView("error/400");
+
+        String message = ex.getConstraintViolations()
+                .stream()
+                .map(violation -> violation.getMessage())
+                .distinct()
+                .sorted()
+                .collect(Collectors.joining(", "));
+
+        view.addObject("message", message);
 
         view.setStatus(HttpStatus.BAD_REQUEST);
 

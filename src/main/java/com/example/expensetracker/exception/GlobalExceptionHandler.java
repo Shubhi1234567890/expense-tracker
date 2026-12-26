@@ -3,6 +3,7 @@ package com.example.expensetracker.exception;
 import com.example.expensetracker.controller.ExpenseController;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -65,7 +66,7 @@ public class GlobalExceptionHandler {
     }
 
 
-    // Handle Bean Validation errors
+    // Handle Bean Validation errors at controller level
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(
             MethodArgumentNotValidException ex,
@@ -81,6 +82,38 @@ public class GlobalExceptionHandler {
                     error.getDefaultMessage()
             );
         }
+
+        ErrorResponse response = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                "Validation failed",
+                request.getRequestURI(),
+                errors
+        );
+
+        return ResponseEntity
+                .badRequest()
+                .body(response);
+    }
+
+
+    // Handle Bean Validation errors at service level
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ErrorResponse> handleConstraintViolation(
+            ConstraintViolationException ex,
+            HttpServletRequest request) {
+
+        Map<String, String> errors = new HashMap<>();
+
+        ex.getConstraintViolations().forEach(violation -> {
+
+            String propertyPath =
+                    violation.getPropertyPath().toString();
+
+            errors.putIfAbsent(
+                    propertyPath,
+                    violation.getMessage()
+            );
+        });
 
         ErrorResponse response = new ErrorResponse(
                 HttpStatus.BAD_REQUEST.value(),

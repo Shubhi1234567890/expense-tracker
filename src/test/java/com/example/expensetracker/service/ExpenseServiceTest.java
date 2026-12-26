@@ -7,6 +7,7 @@ import com.example.expensetracker.entity.ExpenseCategory;
 import com.example.expensetracker.repository.ExpenseRepository;
 import com.example.expensetracker.mapper.ExpenseMapper;
 import com.example.expensetracker.exception.ExpenseNotFoundException;
+import com.example.expensetracker.exception.ConcurrentExpenseUpdateException;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -23,7 +26,6 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.any;
-
 
 @ExtendWith(MockitoExtension.class)
 class ExpenseServiceTest {
@@ -47,7 +49,6 @@ class ExpenseServiceTest {
 
         service = new ExpenseService(repository, mapper);
 
-
         // Create sample entity
 
         expense = new Expense();
@@ -58,6 +59,11 @@ class ExpenseServiceTest {
         expense.setCategory(ExpenseCategory.FOOD);
         expense.setExpenseDate(LocalDate.of(2026, 12, 8));
         expense.setDescription("Office cafeteria");
+
+        // Simulate Hibernate-managed version
+        ReflectionTestUtils.setField(
+                expense, "version", 0L
+        );
 
 
         // Create sample request DTO
@@ -77,8 +83,6 @@ class ExpenseServiceTest {
     @Test
     void testAddExpense() {
 
-        // Arrange
-
         when(repository.save(any(Expense.class)))
                 .thenAnswer(invocation -> {
 
@@ -87,17 +91,15 @@ class ExpenseServiceTest {
 
                     savedExpense.setId(1L);
 
+                    ReflectionTestUtils.setField(
+                            savedExpense, "version", 0L
+                    );
+
                     return savedExpense;
                 });
 
-
-        // Act
-
         ExpenseResponseDTO response =
                 service.addExpense(request);
-
-
-        // Assert
 
         assertNotNull(response);
 
@@ -115,6 +117,8 @@ class ExpenseServiceTest {
                 response.getCategory()
         );
 
+        assertEquals(0L, response.getVersion());
+
         verify(repository).save(any(Expense.class));
     }
 
@@ -124,19 +128,11 @@ class ExpenseServiceTest {
     @Test
     void testGetAllExpenses() {
 
-        // Arrange
-
         when(repository.findAll())
                 .thenReturn(List.of(expense));
 
-
-        // Act
-
         List<ExpenseResponseDTO> expenses =
                 service.getAllExpenses();
-
-
-        // Assert
 
         assertEquals(1, expenses.size());
 
@@ -154,19 +150,11 @@ class ExpenseServiceTest {
     @Test
     void testGetExpenseById() {
 
-        // Arrange
-
         when(repository.findById(1L))
                 .thenReturn(Optional.of(expense));
 
-
-        // Act
-
         ExpenseResponseDTO response =
                 service.getExpenseById(1L);
-
-
-        // Assert
 
         assertEquals(1L, response.getId());
 
@@ -177,6 +165,8 @@ class ExpenseServiceTest {
                 response.getAmount()
         );
 
+        assertEquals(0L, response.getVersion());
+
         verify(repository).findById(1L);
     }
 
@@ -186,13 +176,8 @@ class ExpenseServiceTest {
     @Test
     void testGetExpenseByIdNotFound() {
 
-        // Arrange
-
         when(repository.findById(999L))
                 .thenReturn(Optional.empty());
-
-
-        // Act and Assert
 
         assertThrows(
                 ExpenseNotFoundException.class,
@@ -203,33 +188,36 @@ class ExpenseServiceTest {
     }
 
 
-    // TEST 5: UPDATE EXPENSE
+    // TEST 5: UPDATE EXPENSE WITH VALID VERSION
 
     @Test
     void testUpdateExpense() {
-
-        // Arrange
 
         request.setTitle("Dinner");
 
         request.setAmount(new BigDecimal("300.00"));
 
+        request.setVersion(0L);
+
         when(repository.findById(1L))
                 .thenReturn(Optional.of(expense));
 
-        when(repository.save(any(Expense.class)))
-                .thenAnswer(invocation ->
-                        invocation.getArgument(0)
-                );
+        when(repository.saveAndFlush(any(Expense.class)))
+                .thenAnswer(invocation -> {
 
+                    Expense updatedExpense =
+                            invocation.getArgument(0);
 
-        // Act
+                    // Simulate Hibernate version increment
+                    ReflectionTestUtils.setField(
+                            updatedExpense, "version", 1L
+                    );
+
+                    return updatedExpense;
+                });
 
         ExpenseResponseDTO response =
                 service.updateExpense(1L, request);
-
-
-        // Assert
 
         assertEquals(1L, response.getId());
 
@@ -240,9 +228,11 @@ class ExpenseServiceTest {
                 response.getAmount()
         );
 
+        assertEquals(1L, response.getVersion());
+
         verify(repository).findById(1L);
 
-        verify(repository).save(expense);
+        verify(repository).saveAndFlush(expense);
     }
 
 
@@ -251,18 +241,10 @@ class ExpenseServiceTest {
     @Test
     void testDeleteExpense() {
 
-        // Arrange
-
         when(repository.findById(1L))
                 .thenReturn(Optional.of(expense));
 
-
-        // Act
-
         service.deleteExpense(1L);
-
-
-        // Assert
 
         verify(repository).findById(1L);
 
@@ -275,19 +257,11 @@ class ExpenseServiceTest {
     @Test
     void testGetExpensesByCategory() {
 
-        // Arrange
-
         when(repository.findByCategory(ExpenseCategory.FOOD))
                 .thenReturn(List.of(expense));
 
-
-        // Act
-
         List<ExpenseResponseDTO> expenses =
                 service.getExpensesByCategory("FOOD");
-
-
-        // Assert
 
         assertEquals(1, expenses.size());
 
@@ -306,22 +280,14 @@ class ExpenseServiceTest {
     @Test
     void testGetTotalExpenses() {
 
-        // Arrange
-
         BigDecimal expectedTotal =
                 new BigDecimal("600.00");
 
         when(repository.calculateTotalExpenses())
                 .thenReturn(expectedTotal);
 
-
-        // Act
-
         BigDecimal total =
                 service.getTotalExpenses();
-
-
-        // Assert
 
         assertEquals(expectedTotal, total);
 
@@ -337,19 +303,11 @@ class ExpenseServiceTest {
     @Test
     void testGetTotalExpensesWhenEmpty() {
 
-        // Arrange
-
         when(repository.calculateTotalExpenses())
                 .thenReturn(BigDecimal.ZERO);
 
-
-        // Act
-
         BigDecimal total =
                 service.getTotalExpenses();
-
-
-        // Assert
 
         assertEquals(BigDecimal.ZERO, total);
 
@@ -360,45 +318,57 @@ class ExpenseServiceTest {
     }
 
 
-    // TEST 10: NEGATIVE AMOUNT
+    // TEST 10: UPDATE WITH OUTDATED VERSION
 
     @Test
-    void testAddExpenseWithNegativeAmount() {
+    void testUpdateExpenseWithOutdatedVersion() {
 
-        // Arrange
-
-        request.setAmount(new BigDecimal("-100.00"));
-
-
-        // Act and Assert
-
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> service.addExpense(request)
+        // Database version is 1
+        ReflectionTestUtils.setField(
+                expense, "version", 1L
         );
 
-        verifyNoInteractions(repository);
+        // User submits old version
+        request.setVersion(0L);
+
+        when(repository.findById(1L))
+                .thenReturn(Optional.of(expense));
+
+        assertThrows(
+                ConcurrentExpenseUpdateException.class,
+                () -> service.updateExpense(1L, request)
+        );
+
+        verify(repository).findById(1L);
+
+        verify(repository, never())
+                .saveAndFlush(any(Expense.class));
     }
 
 
-    // TEST 11: ZERO AMOUNT
+    // TEST 11: UPDATE WITHOUT VERSION
 
     @Test
-    void testAddExpenseWithZeroAmount() {
+    void testUpdateExpenseWithoutVersion() {
 
-        // Arrange
+        request.setVersion(null);
 
-        request.setAmount(BigDecimal.ZERO);
+        when(repository.findById(1L))
+                .thenReturn(Optional.of(expense));
 
+        IllegalArgumentException exception =
+                assertThrows(
+                    IllegalArgumentException.class,
+                    () -> service.updateExpense(1L, request)
+                );
 
-        // Act and Assert
-
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> service.addExpense(request)
+        assertEquals(
+                "Expense version is required for updating",
+                exception.getMessage()
         );
 
-        verifyNoInteractions(repository);
+        verify(repository, never())
+                .saveAndFlush(any(Expense.class));
     }
 
 
@@ -407,13 +377,10 @@ class ExpenseServiceTest {
     @Test
     void testUpdateExpenseNotFound() {
 
-        // Arrange
+        request.setVersion(0L);
 
         when(repository.findById(999L))
                 .thenReturn(Optional.empty());
-
-
-        // Act and Assert
 
         assertThrows(
                 ExpenseNotFoundException.class,
@@ -423,7 +390,7 @@ class ExpenseServiceTest {
         verify(repository).findById(999L);
 
         verify(repository, never())
-                .save(any(Expense.class));
+                .saveAndFlush(any(Expense.class));
     }
 
 
@@ -432,13 +399,8 @@ class ExpenseServiceTest {
     @Test
     void testDeleteExpenseNotFound() {
 
-        // Arrange
-
         when(repository.findById(999L))
                 .thenReturn(Optional.empty());
-
-
-        // Act and Assert
 
         assertThrows(
                 ExpenseNotFoundException.class,

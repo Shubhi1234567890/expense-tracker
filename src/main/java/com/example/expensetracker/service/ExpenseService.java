@@ -11,6 +11,10 @@ import com.example.expensetracker.exception.ConcurrentExpenseUpdateException;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -19,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Objects;
 
 @Service
+@Validated
 public class ExpenseService {
 
     private final ExpenseRepository repository;
@@ -34,9 +39,7 @@ public class ExpenseService {
 
     // CREATE
     public ExpenseResponseDTO addExpense(
-            ExpenseRequestDTO request) {
-
-        validateAmount(request.getAmount());
+            @NotNull @Valid ExpenseRequestDTO request) {
 
         validateCustomCategory(request);
 
@@ -77,14 +80,12 @@ public class ExpenseService {
     @Transactional
     public ExpenseResponseDTO updateExpense(
             Long id,
-            ExpenseRequestDTO request) {
+            @NotNull @Valid ExpenseRequestDTO request) {
 
         Expense existingExpense = findExpense(id);
 
         // Validate the submitted version
         validateVersion(request, existingExpense);
-
-        validateAmount(request.getAmount());
 
         validateCustomCategory(request);
 
@@ -164,18 +165,6 @@ public class ExpenseService {
             throw new ConcurrentExpenseUpdateException(
                 "This expense has already been modified. "
                 + "Please reload the page and try again."
-            );
-        }
-    }
-
-    // VALIDATE AMOUNT
-    private void validateAmount(BigDecimal amount) {
-
-        if (amount == null ||
-            amount.compareTo(BigDecimal.ZERO) <= 0) {
-
-            throw new IllegalArgumentException(
-                "Expense amount must be positive"
             );
         }
     }
