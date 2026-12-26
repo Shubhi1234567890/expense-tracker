@@ -20,13 +20,25 @@ import org.springframework.transaction.interceptor.TransactionAttribute;
 import org.springframework.transaction.interceptor.TransactionAttributeSource;
 import org.springframework.aop.support.AopUtils;
 
+import javax.sql.DataSource;
+
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+    "spring.datasource.url=jdbc:h2:mem:transactiontest;DB_CLOSE_DELAY=-1",
+    "spring.datasource.driver-class-name=org.h2.Driver",
+    "spring.datasource.username=sa",
+    "spring.datasource.password=",
+    "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect",
+    "spring.jpa.hibernate.ddl-auto=create-drop",
+    "spring.flyway.enabled=false"
+})
 @ActiveProfiles("test")
 class ExpenseServiceTransactionTest {
 
@@ -42,11 +54,40 @@ class ExpenseServiceTransactionTest {
     @Autowired
     private TransactionAttributeSource transactionAttributeSource;
 
+    @Autowired
+    private DataSource dataSource;
+
     private ExpenseRequestDTO request;
 
 
+    // VERIFY THAT TESTS USE THE ISOLATED H2 DATABASE
+
+    private void verifyTestDatabase() throws SQLException {
+
+        try (Connection connection = dataSource.getConnection()) {
+
+            String databaseUrl =
+                    connection.getMetaData().getURL();
+
+            assertTrue(
+                    databaseUrl.equals("jdbc:h2:mem:transactiontest")
+                    || databaseUrl.startsWith(
+                        "jdbc:h2:mem:transactiontest;"
+                    ),
+                    "Unsafe database connection! "
+                    + "Tests must only use the isolated H2 database. "
+                    + "Actual database: " + databaseUrl
+            );
+        }
+    }
+
+
     @BeforeEach
-    void setUp() {
+    void setUp() throws SQLException {
+
+        // Verify database before deleting records
+
+        verifyTestDatabase();
 
         repository.deleteAll();
 
@@ -65,7 +106,11 @@ class ExpenseServiceTransactionTest {
 
 
     @AfterEach
-    void cleanUp() {
+    void cleanUp() throws SQLException {
+
+        // Verify database before cleanup
+
+        verifyTestDatabase();
 
         repository.deleteAll();
     }
@@ -196,8 +241,6 @@ class ExpenseServiceTransactionTest {
     void shouldConfigureReadOnlyTransactions()
             throws NoSuchMethodException {
 
-        // Updated paginated method signature
-
         assertReadOnly(
                 "getAllExpenses",
                 int.class,
@@ -215,8 +258,6 @@ class ExpenseServiceTransactionTest {
         );
 
         assertReadOnly("getTotalExpenses");
-
-        // Verify newly added transaction count method
 
         assertReadOnly("getTotalTransactions");
     }

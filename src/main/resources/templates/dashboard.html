@@ -74,8 +74,11 @@
 
                 <p>Total Expenses</p>
 
-                <h2 th:text="${'₹' + totalAmount}">
-                    ₹0
+                <h2 th:text="${'₹' + #numbers.formatDecimal(
+                    totalAmount, 1, 'COMMA', 2, 'POINT')}">
+
+                    ₹0.00
+
                 </h2>
 
             </div>
@@ -208,9 +211,10 @@
                         </td>
 
 
-                        <!-- EXPENSE AMOUNT -->
+                        <!-- FORMATTED EXPENSE AMOUNT -->
 
-                        <td th:text="${'₹' + expense.amount}">
+                        <td th:text="${'₹' + #numbers.formatDecimal(
+                            expense.amount, 1, 'COMMA', 2, 'POINT')}">
                         </td>
 
 
