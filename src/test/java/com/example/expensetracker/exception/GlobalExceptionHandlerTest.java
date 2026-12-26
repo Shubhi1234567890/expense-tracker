@@ -163,4 +163,47 @@ class GlobalExceptionHandlerTest {
                 response.getStatusCode()
         );
     }
+
+
+    // NEW TEST: INVALID EXPENSE BUSINESS OPERATION
+
+    @Test
+    void shouldReturn400ForInvalidExpense() {
+
+        InvalidExpenseException exception =
+                new InvalidExpenseException(
+                        "Expense version is required for updating"
+                );
+
+        request.setRequestURI("/expenses/1");
+
+        ResponseEntity<ErrorResponse> response =
+                handler.handleInvalidExpense(exception, request);
+
+        assertEquals(
+                HttpStatus.BAD_REQUEST,
+                response.getStatusCode()
+        );
+
+        assertNotNull(response.getBody());
+
+        assertEquals(
+                400,
+                response.getBody().getStatus()
+        );
+
+        assertEquals(
+                "Expense version is required for updating",
+                response.getBody().getMessage()
+        );
+
+        assertEquals(
+                "/expenses/1",
+                response.getBody().getPath()
+        );
+
+        assertNotNull(response.getBody().getTimestamp());
+
+        assertNull(response.getBody().getErrors());
+    }
 }

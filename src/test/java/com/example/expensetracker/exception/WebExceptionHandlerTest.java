@@ -163,4 +163,36 @@ class WebExceptionHandlerTest {
                 view.getStatus()
         );
     }
+
+
+    // NEW TEST: INVALID EXPENSE BUSINESS OPERATION
+
+    @Test
+    void shouldReturn400ForInvalidExpense() {
+
+        InvalidExpenseException exception =
+                new InvalidExpenseException(
+                        "Expense version is required for updating"
+                );
+
+        ModelAndView view =
+                handler.handleInvalidExpense(exception);
+
+        assertNotNull(view);
+
+        assertEquals(
+                "error/400",
+                view.getViewName()
+        );
+
+        assertEquals(
+                HttpStatus.BAD_REQUEST,
+                view.getStatus()
+        );
+
+        assertEquals(
+                "Expense version is required for updating",
+                view.getModel().get("message")
+        );
+    }
 }

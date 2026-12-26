@@ -8,6 +8,7 @@ import com.example.expensetracker.dto.ExpenseResponseDTO;
 import com.example.expensetracker.mapper.ExpenseMapper;
 import com.example.expensetracker.exception.ExpenseNotFoundException;
 import com.example.expensetracker.exception.ConcurrentExpenseUpdateException;
+import com.example.expensetracker.exception.InvalidExpenseException;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -84,7 +85,6 @@ public class ExpenseService {
 
         Expense existingExpense = findExpense(id);
 
-        // Validate the submitted version
         validateVersion(request, existingExpense);
 
         validateCustomCategory(request);
@@ -109,12 +109,11 @@ public class ExpenseService {
     public List<ExpenseResponseDTO> getExpensesByCategory(
             String category) {
 
+        ExpenseCategory expenseCategory =
+                parseCategory(category);
+
         List<Expense> expenses =
-                repository.findByCategory(
-                    ExpenseCategory.valueOf(
-                        category.trim().toUpperCase(Locale.ROOT)
-                    )
-                );
+                repository.findByCategory(expenseCategory);
 
         List<ExpenseResponseDTO> responseList =
                 new ArrayList<>();
@@ -153,7 +152,7 @@ public class ExpenseService {
 
         if (request.getVersion() == null) {
 
-            throw new IllegalArgumentException(
+            throw new InvalidExpenseException(
                 "Expense version is required for updating"
             );
         }
@@ -175,7 +174,7 @@ public class ExpenseService {
 
         if (request.getCategory() == null) {
 
-            throw new IllegalArgumentException(
+            throw new InvalidExpenseException(
                 "Category is required"
             );
         }
@@ -186,24 +185,48 @@ public class ExpenseService {
 
             if (custom == null || custom.isBlank()) {
 
-                throw new IllegalArgumentException(
+                throw new InvalidExpenseException(
                     "Custom category is required"
                 );
             }
 
             if (custom.length() > 50) {
 
-                throw new IllegalArgumentException(
+                throw new InvalidExpenseException(
                     "Custom category cannot exceed 50 characters"
                 );
             }
 
             if (!custom.matches("[A-Za-z]+( [A-Za-z]+)*")) {
 
-                throw new IllegalArgumentException(
+                throw new InvalidExpenseException(
                     "Custom category must contain only letters and spaces"
                 );
             }
+        }
+    }
+
+    // VALIDATE AND CONVERT CATEGORY FILTER
+    private ExpenseCategory parseCategory(String category) {
+
+        if (category == null || category.isBlank()) {
+
+            throw new InvalidExpenseException(
+                "Category is required"
+            );
+        }
+
+        try {
+
+            return ExpenseCategory.valueOf(
+                category.trim().toUpperCase(Locale.ROOT)
+            );
+
+        } catch (IllegalArgumentException ex) {
+
+            throw new InvalidExpenseException(
+                "Invalid expense category"
+            );
         }
     }
 }

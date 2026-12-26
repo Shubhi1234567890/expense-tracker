@@ -45,6 +45,22 @@ public class WebExceptionHandler {
     }
 
 
+    // 400 - INVALID EXPENSE BUSINESS OPERATION
+
+    @ExceptionHandler(InvalidExpenseException.class)
+    public ModelAndView handleInvalidExpense(
+            InvalidExpenseException ex) {
+
+        ModelAndView view = new ModelAndView("error/400");
+
+        view.addObject("message", ex.getMessage());
+
+        view.setStatus(HttpStatus.BAD_REQUEST);
+
+        return view;
+    }
+
+
     // 400 - INVALID ARGUMENT
 
     @ExceptionHandler(IllegalArgumentException.class)

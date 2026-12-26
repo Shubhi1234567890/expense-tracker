@@ -8,6 +8,7 @@ import com.example.expensetracker.repository.ExpenseRepository;
 import com.example.expensetracker.mapper.ExpenseMapper;
 import com.example.expensetracker.exception.ExpenseNotFoundException;
 import com.example.expensetracker.exception.ConcurrentExpenseUpdateException;
+import com.example.expensetracker.exception.InvalidExpenseException;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -61,10 +62,10 @@ class ExpenseServiceTest {
         expense.setDescription("Office cafeteria");
 
         // Simulate Hibernate-managed version
+
         ReflectionTestUtils.setField(
                 expense, "version", 0L
         );
-
 
         // Create sample request DTO
 
@@ -208,7 +209,6 @@ class ExpenseServiceTest {
                     Expense updatedExpense =
                             invocation.getArgument(0);
 
-                    // Simulate Hibernate version increment
                     ReflectionTestUtils.setField(
                             updatedExpense, "version", 1L
                     );
@@ -323,12 +323,10 @@ class ExpenseServiceTest {
     @Test
     void testUpdateExpenseWithOutdatedVersion() {
 
-        // Database version is 1
         ReflectionTestUtils.setField(
                 expense, "version", 1L
         );
 
-        // User submits old version
         request.setVersion(0L);
 
         when(repository.findById(1L))
@@ -356,9 +354,9 @@ class ExpenseServiceTest {
         when(repository.findById(1L))
                 .thenReturn(Optional.of(expense));
 
-        IllegalArgumentException exception =
+        InvalidExpenseException exception =
                 assertThrows(
-                    IllegalArgumentException.class,
+                    InvalidExpenseException.class,
                     () -> service.updateExpense(1L, request)
                 );
 
@@ -411,5 +409,182 @@ class ExpenseServiceTest {
 
         verify(repository, never())
                 .delete(any(Expense.class));
+    }
+
+
+    // TEST 14: MISSING CATEGORY
+
+    @Test
+    void testAddExpenseWithoutCategory() {
+
+        request.setCategory(null);
+
+        InvalidExpenseException exception =
+                assertThrows(
+                    InvalidExpenseException.class,
+                    () -> service.addExpense(request)
+                );
+
+        assertEquals(
+                "Category is required",
+                exception.getMessage()
+        );
+
+        verifyNoInteractions(repository);
+    }
+
+
+    // TEST 15: MISSING CUSTOM CATEGORY
+
+    @Test
+    void testAddExpenseWithoutCustomCategory() {
+
+        request.setCategory(ExpenseCategory.OTHER);
+
+        request.setCustomCategory(null);
+
+        InvalidExpenseException exception =
+                assertThrows(
+                    InvalidExpenseException.class,
+                    () -> service.addExpense(request)
+                );
+
+        assertEquals(
+                "Custom category is required",
+                exception.getMessage()
+        );
+
+        verifyNoInteractions(repository);
+    }
+
+
+    // TEST 16: CUSTOM CATEGORY EXCEEDS MAXIMUM LENGTH
+
+    @Test
+    void testAddExpenseWithLongCustomCategory() {
+
+        request.setCategory(ExpenseCategory.OTHER);
+
+        request.setCustomCategory("A".repeat(51));
+
+        InvalidExpenseException exception =
+                assertThrows(
+                    InvalidExpenseException.class,
+                    () -> service.addExpense(request)
+                );
+
+        assertEquals(
+                "Custom category cannot exceed 50 characters",
+                exception.getMessage()
+        );
+
+        verifyNoInteractions(repository);
+    }
+
+
+    // TEST 17: INVALID CUSTOM CATEGORY
+
+    @Test
+    void testAddExpenseWithInvalidCustomCategory() {
+
+        request.setCategory(ExpenseCategory.OTHER);
+
+        request.setCustomCategory("Travel123");
+
+        InvalidExpenseException exception =
+                assertThrows(
+                    InvalidExpenseException.class,
+                    () -> service.addExpense(request)
+                );
+
+        assertEquals(
+                "Custom category must contain only letters and spaces",
+                exception.getMessage()
+        );
+
+        verifyNoInteractions(repository);
+    }
+
+
+    // TEST 18: INVALID CATEGORY FILTER
+
+    @Test
+    void testGetExpensesByInvalidCategory() {
+
+        InvalidExpenseException exception =
+                assertThrows(
+                    InvalidExpenseException.class,
+                    () -> service.getExpensesByCategory("INVALID")
+                );
+
+        assertEquals(
+                "Invalid expense category",
+                exception.getMessage()
+        );
+
+        verifyNoInteractions(repository);
+    }
+
+
+    // TEST 19: NULL CATEGORY FILTER
+
+    @Test
+    void testGetExpensesByNullCategory() {
+
+        InvalidExpenseException exception =
+                assertThrows(
+                    InvalidExpenseException.class,
+                    () -> service.getExpensesByCategory(null)
+                );
+
+        assertEquals(
+                "Category is required",
+                exception.getMessage()
+        );
+
+        verifyNoInteractions(repository);
+    }
+
+
+    // TEST 20: BLANK CATEGORY FILTER
+
+    @Test
+    void testGetExpensesByBlankCategory() {
+
+        InvalidExpenseException exception =
+                assertThrows(
+                    InvalidExpenseException.class,
+                    () -> service.getExpensesByCategory("   ")
+                );
+
+        assertEquals(
+                "Category is required",
+                exception.getMessage()
+        );
+
+        verifyNoInteractions(repository);
+    }
+
+
+    // TEST 21: CATEGORY NORMALIZATION
+
+    @Test
+    void testGetExpensesByLowercaseCategory() {
+
+        when(repository.findByCategory(ExpenseCategory.FOOD))
+                .thenReturn(List.of(expense));
+
+        List<ExpenseResponseDTO> expenses =
+                service.getExpensesByCategory("  food  ");
+
+        assertEquals(1, expenses.size());
+
+        assertEquals(
+                ExpenseCategory.FOOD,
+                expenses.get(0).getCategory()
+        );
+
+        verify(repository)
+                .findByCategory(ExpenseCategory.FOOD);
     }
 }

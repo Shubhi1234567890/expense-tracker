@@ -57,6 +57,26 @@ public class GlobalExceptionHandler {
     }
 
 
+    // 400 - INVALID EXPENSE BUSINESS OPERATION
+
+    @ExceptionHandler(InvalidExpenseException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidExpense(
+            InvalidExpenseException ex,
+            HttpServletRequest request) {
+
+        ErrorResponse response = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                ex.getMessage(),
+                request.getRequestURI(),
+                null
+        );
+
+        return ResponseEntity
+                .badRequest()
+                .body(response);
+    }
+
+
     // 400 - INVALID ARGUMENT
 
     @ExceptionHandler(IllegalArgumentException.class)
@@ -223,19 +243,16 @@ public class GlobalExceptionHandler {
             Exception ex,
             HttpServletRequest request) {
 
-        // Preserve status codes for other Spring MVC errors
         if (ex instanceof org.springframework.web.ErrorResponse springError) {
 
             return buildSpringErrorResponse(springError, request);
         }
 
-        // Log technical details internally
         logger.error(
                 "Unexpected REST API error",
                 ex
         );
 
-        // Return a safe message to the user
         ErrorResponse response = new ErrorResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
                 "Something went wrong. Please try again.",
