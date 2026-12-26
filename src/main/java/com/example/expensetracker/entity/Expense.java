@@ -2,18 +2,18 @@ package com.example.expensetracker.entity;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
-import com.example.expensetracker.entity.ExpenseCategory;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Id;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Column;
+import jakarta.persistence.Version;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-@Entity //It represents a persistent entity.(JPA) -> It uses ORM method to map java objects to MySQL table.
+@Entity
 @Table(name = "expenses")
 public class Expense {
 
@@ -39,6 +39,11 @@ public class Expense {
 
     @Column(length = 255)
     private String description;
+
+    // Optimistic locking
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
 
     // No-argument constructor
     public Expense() {
@@ -89,9 +94,11 @@ public class Expense {
     public void setCategory(ExpenseCategory category) {
         this.category = category;
     }
+
     public String getCustomCategory() {
-    return customCategory;
-}
+        return customCategory;
+    }
+
     public void setCustomCategory(String customCategory) {
         this.customCategory = customCategory;
     }
@@ -110,5 +117,9 @@ public class Expense {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public Long getVersion() {
+        return version;
     }
 }

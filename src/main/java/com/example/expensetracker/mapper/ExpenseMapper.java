@@ -1,7 +1,6 @@
 package com.example.expensetracker.mapper;
 
 import com.example.expensetracker.entity.Expense;
-
 import com.example.expensetracker.entity.ExpenseCategory;
 
 import com.example.expensetracker.dto.ExpenseRequestDTO;
@@ -34,7 +33,7 @@ public class ExpenseMapper {
     // Entity to Response DTO
     public ExpenseResponseDTO toResponseDTO(Expense expense) {
 
-        return new ExpenseResponseDTO(
+        ExpenseResponseDTO response = new ExpenseResponseDTO(
             expense.getId(),
             expense.getTitle(),
             expense.getAmount(),
@@ -43,6 +42,11 @@ public class ExpenseMapper {
             expense.getExpenseDate(),
             expense.getDescription()
         );
+
+        // Map version for optimistic locking
+        response.setVersion(expense.getVersion());
+
+        return response;
     }
 
     // Update existing Entity using Request DTO

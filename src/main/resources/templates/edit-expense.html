@@ -31,6 +31,16 @@
               th:object="${expense}"
               method="post">
 
+            <!-- VERSION FOR OPTIMISTIC LOCKING -->
+
+            <input type="hidden"
+                   th:field="*{version}">
+
+            <p class="error-message"
+               th:if="${#fields.hasErrors('version')}"
+               th:errors="*{version}">
+            </p>
+
             <!-- TITLE -->
 
             <div class="form-group">

@@ -7,13 +7,16 @@ import com.example.expensetracker.dto.ExpenseRequestDTO;
 import com.example.expensetracker.dto.ExpenseResponseDTO;
 import com.example.expensetracker.mapper.ExpenseMapper;
 import com.example.expensetracker.exception.ExpenseNotFoundException;
+import com.example.expensetracker.exception.ConcurrentExpenseUpdateException;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
 import java.util.ArrayList;
+import java.util.Objects;
 
 @Service
 public class ExpenseService {
@@ -70,12 +73,16 @@ public class ExpenseService {
         return mapper.toResponseDTO(expense);
     }
 
-    // UPDATE
+    // UPDATE WITH OPTIMISTIC LOCKING
+    @Transactional
     public ExpenseResponseDTO updateExpense(
             Long id,
             ExpenseRequestDTO request) {
 
         Expense existingExpense = findExpense(id);
+
+        // Validate the submitted version
+        validateVersion(request, existingExpense);
 
         validateAmount(request.getAmount());
 
@@ -84,7 +91,7 @@ public class ExpenseService {
         mapper.updateEntity(existingExpense, request);
 
         Expense updatedExpense =
-                repository.save(existingExpense);
+                repository.saveAndFlush(existingExpense);
 
         return mapper.toResponseDTO(updatedExpense);
     }
@@ -138,6 +145,29 @@ public class ExpenseService {
             );
     }
 
+    // VALIDATE VERSION - OPTIMISTIC LOCKING
+    private void validateVersion(
+            ExpenseRequestDTO request,
+            Expense existingExpense) {
+
+        if (request.getVersion() == null) {
+
+            throw new IllegalArgumentException(
+                "Expense version is required for updating"
+            );
+        }
+
+        if (!Objects.equals(
+                request.getVersion(),
+                existingExpense.getVersion())) {
+
+            throw new ConcurrentExpenseUpdateException(
+                "This expense has already been modified. "
+                + "Please reload the page and try again."
+            );
+        }
+    }
+
     // VALIDATE AMOUNT
     private void validateAmount(BigDecimal amount) {
 
@@ -187,4 +217,4 @@ public class ExpenseService {
             }
         }
     }
-}   
+}

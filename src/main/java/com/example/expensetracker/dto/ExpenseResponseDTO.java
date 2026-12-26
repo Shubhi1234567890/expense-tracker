@@ -14,6 +14,9 @@ public class ExpenseResponseDTO {
     private LocalDate expenseDate;
     private String description;
 
+    // OPTIMISTIC LOCKING
+    private Long version;
+
     public ExpenseResponseDTO(
             Long id,
             String title,
@@ -58,5 +61,15 @@ public class ExpenseResponseDTO {
 
     public String getDescription() {
         return description;
+    }
+
+    // VERSION GETTER AND SETTER
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public void setVersion(Long version) {
+        this.version = version;
     }
 }

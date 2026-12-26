@@ -1,6 +1,7 @@
 package com.example.expensetracker.exception;
 
 import com.example.expensetracker.controller.ExpenseController;
+
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.http.HttpStatus;
@@ -12,9 +13,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-import com.example.expensetracker.controller.ExpenseController;
-
 import org.springframework.http.converter.HttpMessageNotReadableException;
+
+import org.springframework.dao.OptimisticLockingFailureException;
 
 import org.springframework.validation.FieldError;
 
@@ -128,6 +129,29 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .badRequest()
+                .body(response);
+    }
+
+
+    // Handle concurrent updates - Optimistic Locking
+    @ExceptionHandler({
+            ConcurrentExpenseUpdateException.class,
+            OptimisticLockingFailureException.class
+    })
+    public ResponseEntity<ErrorResponse> handleConcurrentUpdate(
+            Exception ex,
+            HttpServletRequest request) {
+
+        ErrorResponse response = new ErrorResponse(
+                HttpStatus.CONFLICT.value(),
+                "This expense has already been modified. "
+                + "Please reload and try again.",
+                request.getRequestURI(),
+                null
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
                 .body(response);
     }
 }

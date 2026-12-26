@@ -8,6 +8,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.PastOrPresent;
@@ -85,9 +86,19 @@ public class ExpenseRequestDTO {
     private String description;
 
 
+    // OPTIMISTIC LOCKING
+
+    @PositiveOrZero(message = "Version cannot be negative")
+    private Long version;
+
+
+    // CONSTRUCTOR
+
     public ExpenseRequestDTO() {
     }
 
+
+    // GETTERS AND SETTERS
 
     public String getTitle() {
         return title;
@@ -140,5 +151,14 @@ public class ExpenseRequestDTO {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public void setVersion(Long version) {
+        this.version = version;
     }
 }

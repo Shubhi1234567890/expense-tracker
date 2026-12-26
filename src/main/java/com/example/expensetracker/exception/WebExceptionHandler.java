@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.http.HttpStatus;
+import org.springframework.dao.OptimisticLockingFailureException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -66,6 +67,29 @@ public class WebExceptionHandler {
         );
 
         view.setStatus(HttpStatus.BAD_REQUEST);
+
+        return view;
+    }
+
+
+    // 409 - CONCURRENT UPDATE CONFLICT
+
+    @ExceptionHandler({
+        ConcurrentExpenseUpdateException.class,
+        OptimisticLockingFailureException.class
+    })
+    public ModelAndView handleConcurrentUpdate(
+            Exception ex) {
+
+        ModelAndView view = new ModelAndView("error/409");
+
+        view.addObject(
+            "message",
+            "This expense has already been modified. "
+            + "Please reload the latest expense and try again."
+        );
+
+        view.setStatus(HttpStatus.CONFLICT);
 
         return view;
     }

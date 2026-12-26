@@ -134,6 +134,9 @@ public class ExpenseViewController {
                 existingExpense.getDescription()
         );
 
+        // OPTIMISTIC LOCKING
+        expense.setVersion(existingExpense.getVersion());
+
         model.addAttribute("expense", expense);
 
         model.addAttribute("expenseId", id);
