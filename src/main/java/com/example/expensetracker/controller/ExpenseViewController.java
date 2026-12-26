@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
+import java.util.Locale;
 
 @Controller
 public class ExpenseViewController {
@@ -39,7 +40,8 @@ public class ExpenseViewController {
     }
 
 
-    // DISPLAY DASHBOARD WITH PAGINATION AND SORTING
+    // DISPLAY DASHBOARD WITH PAGINATION,
+    // SORTING AND CATEGORY FILTERING
 
     @GetMapping("/dashboard")
     public String dashboard(
@@ -50,12 +52,30 @@ public class ExpenseViewController {
             @RequestParam(name = "size", defaultValue = "10")
             int size,
 
+            @RequestParam(name = "category", defaultValue = "ALL")
+            String category,
+
             Model model) {
 
+        // Normalize selected category
+
+        String selectedCategory = category.isBlank()
+                ? "ALL"
+                : category.trim().toUpperCase(Locale.ROOT);
+
+
+        // Retrieve expenses with optional category filter
+
         Page<ExpenseResponseDTO> expensePage =
-                service.getAllExpenses(page, size);
+                service.getAllExpenses(
+                    page,
+                    size,
+                    selectedCategory
+                );
+
 
         // Redirect if the requested page no longer exists
+
         if (page > 0 && page >= expensePage.getTotalPages()) {
 
             int lastPage = Math.max(
@@ -64,8 +84,11 @@ public class ExpenseViewController {
             );
 
             return "redirect:/dashboard?page="
-                    + lastPage + "&size=" + size;
+                    + lastPage
+                    + "&size=" + size
+                    + "&category=" + selectedCategory;
         }
+
 
         // Expenses belonging to the current page
 
@@ -74,19 +97,58 @@ public class ExpenseViewController {
                 expensePage.getContent()
         );
 
-        // Total amount across all expenses
+
+        // Currently selected category
+
+        model.addAttribute(
+                "selectedCategory",
+                selectedCategory
+        );
+
+
+        // Check whether category filtering is active
+
+        model.addAttribute(
+                "filterActive",
+                !"ALL".equals(selectedCategory)
+        );
+
+
+        // Total amount for selected category
+        // or all categories
 
         model.addAttribute(
                 "totalAmount",
-                service.getTotalExpenses()
+                service.getTotalExpenses(selectedCategory)
         );
 
-        // Total transactions across all pages
+
+        // Total transactions matching selected category
+        // across all pages
 
         model.addAttribute(
                 "totalTransactions",
                 expensePage.getTotalElements()
         );
+
+
+        // Category-wise spending summaries
+
+        model.addAttribute(
+                "categorySummaries",
+                service.getCategorySummaries()
+        );
+
+
+        // Overall expense amount across all categories
+
+        model.addAttribute(
+                "overallTotalAmount",
+                "ALL".equals(selectedCategory)
+                    ? model.getAttribute("totalAmount")
+                    : service.getTotalExpenses()
+        );
+
 
         // Pagination information
 
@@ -124,8 +186,10 @@ public class ExpenseViewController {
 
         model.addAttribute(
                 "endRecord",
-                (long) page * size
-                    + expensePage.getNumberOfElements()
+                expensePage.isEmpty()
+                    ? 0L
+                    : (long) page * size
+                        + expensePage.getNumberOfElements()
         );
 
         return "dashboard";

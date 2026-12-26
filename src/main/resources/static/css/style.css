@@ -360,7 +360,7 @@ tbody tr:hover {
 
 
 /* =========================================
-   NEW STYLES: PAGINATION AND SORTING
+   PAGINATION AND SORTING
    ========================================= */
 
 
@@ -504,7 +504,226 @@ tbody tr:hover {
 }
 
 
-/* MOBILE RESPONSIVENESS */
+/* =========================================
+   NEW: CATEGORY FILTERING AND SPENDING SUMMARY
+   IMPROVEMENT #29
+   ========================================= */
+
+
+/* CATEGORY SUMMARY CONTAINER */
+
+.category-summary-container {
+    background-color: white;
+    padding: 25px;
+    border-radius: 12px;
+    margin-bottom: 30px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+}
+
+
+/* CATEGORY SUMMARY HEADER */
+
+.category-summary-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.category-summary-header h2 {
+    font-size: 24px;
+    margin-bottom: 6px;
+}
+
+
+/* OVERALL EXPENSE TOTAL */
+
+.overall-total {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    background-color: #eff6ff;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    color: #475569;
+}
+
+.overall-total strong {
+    color: #2563eb;
+    font-size: 18px;
+    overflow-wrap: anywhere;
+}
+
+
+/* CATEGORY SUMMARY LIST */
+
+.category-summary-list {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+
+/* INDIVIDUAL CATEGORY SUMMARY */
+
+.category-summary-item {
+    padding: 15px;
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+
+/* CATEGORY NAME AND AMOUNT */
+
+.category-summary-details {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.category-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #334155;
+}
+
+.category-amount {
+    font-size: 16px;
+    font-weight: 600;
+    color: #2563eb;
+    overflow-wrap: anywhere;
+}
+
+
+/* SPENDING PROGRESS BAR TRACK */
+
+.category-progress-track {
+    width: 100%;
+    height: 10px;
+    background-color: #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+
+/* SPENDING PROGRESS BAR */
+
+.category-progress-bar {
+    height: 100%;
+    max-width: 100%;
+    background-color: #2563eb;
+    border-radius: 10px;
+    transition: width 0.3s ease;
+}
+
+
+/* TRANSACTION COUNT AND PERCENTAGE */
+
+.category-summary-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    color: #64748b;
+    font-size: 13px;
+}
+
+
+/* CATEGORY FILTER CONTAINER */
+
+.filter-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 15px;
+    margin-bottom: 25px;
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+
+/* CATEGORY FILTER FORM */
+
+.category-filter-form {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.category-filter-form label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #334155;
+}
+
+
+/* CATEGORY FILTER DROPDOWN */
+
+.category-filter-form select {
+    min-width: 180px;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background-color: white;
+    color: #1e293b;
+    font-family: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.category-filter-form select:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+
+/* RESET FILTER BUTTON */
+
+.filter-reset {
+    padding: 10px 14px;
+    font-size: 13px;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+.filter-reset:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+
+
+/* ACTIVE CATEGORY FILTER INFORMATION */
+
+.active-filter {
+    font-size: 13px;
+    color: #475569;
+    background-color: #eff6ff;
+    padding: 8px 12px;
+    border-radius: 6px;
+}
+
+.active-filter strong {
+    color: #2563eb;
+}
+
+
+/* =========================================
+   MOBILE RESPONSIVENESS
+   ========================================= */
 
 @media (max-width: 600px) {
 
@@ -595,5 +814,66 @@ tbody tr:hover {
 
     .page-indicator {
         font-size: 12px;
+    }
+
+
+    /* NEW: CATEGORY SUMMARY RESPONSIVENESS */
+
+    .category-summary-container {
+        padding: 15px;
+    }
+
+    .category-summary-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .category-summary-header h2 {
+        font-size: 20px;
+    }
+
+    .overall-total {
+        width: 100%;
+    }
+
+    .category-summary-item {
+        padding: 12px;
+    }
+
+    .category-amount {
+        font-size: 14px;
+    }
+
+    .category-summary-meta {
+        font-size: 12px;
+    }
+
+
+    /* NEW: CATEGORY FILTER RESPONSIVENESS */
+
+    .filter-container {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 12px;
+    }
+
+    .category-filter-form {
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+    }
+
+    .category-filter-form select {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .filter-reset {
+        text-align: center;
+        width: 100%;
+    }
+
+    .active-filter {
+        text-align: center;
     }
 }

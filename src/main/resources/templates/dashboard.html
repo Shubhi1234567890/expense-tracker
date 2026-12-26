@@ -72,7 +72,13 @@
 
             <div class="card">
 
-                <p>Total Expenses</p>
+                <p th:text="${filterActive
+                    ? selectedCategory + ' Expenses'
+                    : 'Total Expenses'}">
+
+                    Total Expenses
+
+                </p>
 
                 <h2 th:text="${'₹' + #numbers.formatDecimal(
                     totalAmount, 1, 'COMMA', 2, 'POINT')}">
@@ -85,7 +91,13 @@
 
             <div class="card">
 
-                <p>Total Transactions</p>
+                <p th:text="${filterActive
+                    ? selectedCategory + ' Transactions'
+                    : 'Total Transactions'}">
+
+                    Total Transactions
+
+                </p>
 
                 <h2 th:text="${totalTransactions}">
                     0
@@ -96,11 +108,126 @@
         </div>
 
 
+        <!-- CATEGORY-WISE SPENDING SUMMARY -->
+
+        <section class="category-summary-container">
+
+            <div class="category-summary-header">
+
+                <div>
+
+                    <h2>Category-wise Spending</h2>
+
+                    <p class="sort-info">
+                        Spending breakdown across all categories
+                    </p>
+
+                </div>
+
+                <div class="overall-total">
+
+                    <span>Overall Total:</span>
+
+                    <strong th:text="${'₹' + #numbers.formatDecimal(
+                        overallTotalAmount, 1, 'COMMA', 2, 'POINT')}">
+
+                        ₹0.00
+
+                    </strong>
+
+                </div>
+
+            </div>
+
+
+            <!-- CATEGORY SUMMARY ITEMS -->
+
+            <div class="category-summary-list"
+                 th:unless="${#lists.isEmpty(categorySummaries)}">
+
+                <div class="category-summary-item"
+                     th:each="item : ${categorySummaries}"
+                     th:with="percentage=${overallTotalAmount > 0
+                         ? (item.totalAmount * 100.0) / overallTotalAmount
+                         : 0}">
+
+                    <div class="category-summary-details">
+
+                        <span class="category-name"
+                              th:text="${item.category}">
+
+                            FOOD
+
+                        </span>
+
+                        <span class="category-amount"
+                              th:text="${'₹' + #numbers.formatDecimal(
+                                  item.totalAmount, 1, 'COMMA', 2, 'POINT')}">
+
+                            ₹0.00
+
+                        </span>
+
+                    </div>
+
+
+                    <!-- SPENDING PROGRESS BAR -->
+
+                    <div class="category-progress-track">
+
+                        <div class="category-progress-bar"
+                             th:style="|width: ${#numbers.formatDecimal(
+                                 percentage, 1, 'NONE', 2, 'POINT')}%;|">
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- TRANSACTION COUNT AND PERCENTAGE -->
+
+                    <div class="category-summary-meta">
+
+                        <span th:text="${item.transactionCount
+                            + (item.transactionCount == 1
+                                ? ' transaction'
+                                : ' transactions')}">
+
+                            0 transactions
+
+                        </span>
+
+                        <span th:text="${#numbers.formatDecimal(
+                            percentage, 1, 'NONE', 1, 'POINT') + '%'}">
+
+                            0.0%
+
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- EMPTY CATEGORY SUMMARY -->
+
+            <p class="empty-message"
+               th:if="${#lists.isEmpty(categorySummaries)}">
+
+                No category spending data available.
+
+            </p>
+
+        </section>
+
+
         <!-- EXPENSE HISTORY -->
 
         <div class="table-container">
 
-            <!-- TABLE HEADER AND PAGE SIZE SELECTOR -->
+            <!-- TABLE HEADER -->
 
             <div class="table-header">
 
@@ -114,6 +241,9 @@
 
                 </div>
 
+
+                <!-- PAGE SIZE SELECTOR -->
+
                 <form th:action="@{/dashboard}"
                       method="get"
                       class="page-size-form">
@@ -121,6 +251,12 @@
                     <input type="hidden"
                            name="page"
                            value="0">
+
+                    <!-- RETAIN SELECTED CATEGORY -->
+
+                    <input type="hidden"
+                           name="category"
+                           th:value="${selectedCategory}">
 
                     <label for="pageSize">
                         Show:
@@ -171,6 +307,89 @@
                     <span>entries</span>
 
                 </form>
+
+            </div>
+
+
+            <!-- CATEGORY FILTER SECTION -->
+
+            <div class="filter-container">
+
+                <form th:action="@{/dashboard}"
+                      method="get"
+                      class="category-filter-form">
+
+                    <!-- RESET TO FIRST PAGE ON FILTER CHANGE -->
+
+                    <input type="hidden"
+                           name="page"
+                           value="0">
+
+                    <!-- RETAIN CURRENT PAGE SIZE -->
+
+                    <input type="hidden"
+                           name="size"
+                           th:value="${pageSize}">
+
+                    <label for="categoryFilter">
+
+                        Filter by Category:
+
+                    </label>
+
+                    <select id="categoryFilter"
+                            name="category"
+                            onchange="this.form.submit()">
+
+                        <!-- ALL CATEGORIES -->
+
+                        <option value="ALL"
+                                th:selected="${selectedCategory == 'ALL'}">
+
+                            All Categories
+
+                        </option>
+
+
+                        <!-- AVAILABLE ENUM CATEGORIES -->
+
+                        <option th:each="cat : ${categories}"
+                                th:value="${cat.name()}"
+                                th:text="${cat.name()}"
+                                th:selected="${selectedCategory == cat.name()}">
+
+                        </option>
+
+                    </select>
+
+
+                    <!-- RESET FILTER BUTTON -->
+
+                    <a th:href="@{/dashboard(
+                            page=0,
+                            size=${pageSize},
+                            category='ALL')}"
+                       class="btn-secondary filter-reset"
+                       th:if="${filterActive}">
+
+                        Reset Filter
+
+                    </a>
+
+                </form>
+
+
+                <!-- ACTIVE FILTER INFORMATION -->
+
+                <div class="active-filter"
+                     th:if="${filterActive}">
+
+                    Showing expenses for:
+
+                    <strong th:text="${selectedCategory}">
+                    </strong>
+
+                </div>
 
             </div>
 
@@ -286,7 +505,10 @@
                     <tr th:if="${#lists.isEmpty(expenses)}">
 
                         <td colspan="7"
-                            class="empty-message">
+                            class="empty-message"
+                            th:text="${filterActive
+                                ? 'No expenses found for ' + selectedCategory + '.'
+                                : 'No expenses found.'}">
 
                             No expenses found.
 
@@ -334,7 +556,10 @@
                     <!-- FIRST PAGE -->
 
                     <a th:if="${hasPrevious}"
-                       th:href="@{/dashboard(page=0,size=${pageSize})}"
+                       th:href="@{/dashboard(
+                           page=0,
+                           size=${pageSize},
+                           category=${selectedCategory})}"
                        class="page-link">
 
                         First
@@ -353,7 +578,10 @@
                     <!-- PREVIOUS PAGE -->
 
                     <a th:if="${hasPrevious}"
-                       th:href="@{/dashboard(page=${currentPage - 1},size=${pageSize})}"
+                       th:href="@{/dashboard(
+                           page=${currentPage - 1},
+                           size=${pageSize},
+                           category=${selectedCategory})}"
                        class="page-link">
 
                         Previous
@@ -391,7 +619,10 @@
                     <!-- NEXT PAGE -->
 
                     <a th:if="${hasNext}"
-                       th:href="@{/dashboard(page=${currentPage + 1},size=${pageSize})}"
+                       th:href="@{/dashboard(
+                           page=${currentPage + 1},
+                           size=${pageSize},
+                           category=${selectedCategory})}"
                        class="page-link">
 
                         Next
@@ -410,7 +641,10 @@
                     <!-- LAST PAGE -->
 
                     <a th:if="${hasNext}"
-                       th:href="@{/dashboard(page=${totalPages - 1},size=${pageSize})}"
+                       th:href="@{/dashboard(
+                           page=${totalPages - 1},
+                           size=${pageSize},
+                           category=${selectedCategory})}"
                        class="page-link">
 
                         Last

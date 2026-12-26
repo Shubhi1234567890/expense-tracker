@@ -3,6 +3,7 @@ package com.example.expensetracker.controller;
 import com.example.expensetracker.dto.ExpenseRequestDTO;
 import com.example.expensetracker.dto.ExpenseResponseDTO;
 import com.example.expensetracker.service.ExpenseService;
+import com.example.expensetracker.repository.ExpenseRepository;
 
 import jakarta.validation.Valid;
 
@@ -42,7 +43,7 @@ public class ExpenseController {
     }
 
 
-    // READ ALL WITH PAGINATION AND SORTING
+    // READ ALL WITH PAGINATION, SORTING AND CATEGORY FILTER
 
     @GetMapping
     public PagedModel<ExpenseResponseDTO> getAllExpenses(
@@ -50,10 +51,13 @@ public class ExpenseController {
             int page,
 
             @RequestParam(name = "size", defaultValue = "10")
-            int size) {
+            int size,
+
+            @RequestParam(name = "category", defaultValue = "ALL")
+            String category) {
 
         Page<ExpenseResponseDTO> expenses =
-                service.getAllExpenses(page, size);
+                service.getAllExpenses(page, size, category);
 
         return new PagedModel<>(expenses);
     }
@@ -92,7 +96,7 @@ public class ExpenseController {
     }
 
 
-    // FILTER BY CATEGORY
+    // EXISTING FILTER BY CATEGORY
 
     @GetMapping("/category/{category}")
     public List<ExpenseResponseDTO> getExpensesByCategory(
@@ -102,11 +106,62 @@ public class ExpenseController {
     }
 
 
-    // TOTAL EXPENSES
+    // FILTER BY CATEGORY WITH PAGINATION
+
+    @GetMapping("/category/{category}/paged")
+    public PagedModel<ExpenseResponseDTO>
+            getPaginatedExpensesByCategory(
+
+            @PathVariable("category")
+            String category,
+
+            @RequestParam(name = "page", defaultValue = "0")
+            int page,
+
+            @RequestParam(name = "size", defaultValue = "10")
+            int size) {
+
+        Page<ExpenseResponseDTO> expenses =
+                service.getExpensesByCategory(
+                    category,
+                    page,
+                    size
+                );
+
+        return new PagedModel<>(expenses);
+    }
+
+
+    // TOTAL EXPENSES WITH OPTIONAL CATEGORY FILTER
 
     @GetMapping("/total")
-    public BigDecimal getTotalExpenses() {
+    public BigDecimal getTotalExpenses(
 
-        return service.getTotalExpenses();
+            @RequestParam(name = "category", defaultValue = "ALL")
+            String category) {
+
+        return service.getTotalExpenses(category);
+    }
+
+
+    // TOTAL TRANSACTIONS WITH OPTIONAL CATEGORY FILTER
+
+    @GetMapping("/count")
+    public long getTotalTransactions(
+
+            @RequestParam(name = "category", defaultValue = "ALL")
+            String category) {
+
+        return service.getTotalTransactions(category);
+    }
+
+
+    // CATEGORY-WISE EXPENSE SUMMARIES
+
+    @GetMapping("/summary")
+    public List<ExpenseRepository.CategorySummary>
+            getCategorySummaries() {
+
+        return service.getCategorySummaries();
     }
 }

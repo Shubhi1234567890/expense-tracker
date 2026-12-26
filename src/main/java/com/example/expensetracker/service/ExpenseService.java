@@ -69,19 +69,34 @@ public class ExpenseService {
             int page,
             int size) {
 
-        validatePagination(page, size);
-
-        Sort sort = Sort.by("expenseDate")
-                .descending()
-                .and(Sort.by("id").descending());
-
-        Pageable pageable = PageRequest.of(
-                page,
-                size,
-                sort
-        );
+        Pageable pageable = createPageable(page, size);
 
         return repository.findAll(pageable)
+                .map(mapper::toResponseDTO);
+    }
+
+
+    // READ ALL WITH OPTIONAL CATEGORY FILTER
+
+    public Page<ExpenseResponseDTO> getAllExpenses(
+            int page,
+            int size,
+            String category) {
+
+        if (isAllCategories(category)) {
+
+            return getAllExpenses(page, size);
+        }
+
+        ExpenseCategory expenseCategory =
+                parseCategory(category);
+
+        Pageable pageable = createPageable(page, size);
+
+        return repository.findByCategory(
+                    expenseCategory,
+                    pageable
+                )
                 .map(mapper::toResponseDTO);
     }
 
@@ -129,7 +144,7 @@ public class ExpenseService {
     }
 
 
-    // FILTER BY CATEGORY
+    // EXISTING FILTER BY CATEGORY
 
     public List<ExpenseResponseDTO> getExpensesByCategory(
             String category) {
@@ -154,7 +169,27 @@ public class ExpenseService {
     }
 
 
-    // TOTAL EXPENSES - DATABASE LEVEL CALCULATION
+    // FILTER BY CATEGORY WITH PAGINATION
+
+    public Page<ExpenseResponseDTO> getExpensesByCategory(
+            String category,
+            int page,
+            int size) {
+
+        ExpenseCategory expenseCategory =
+                parseCategory(category);
+
+        Pageable pageable = createPageable(page, size);
+
+        return repository.findByCategory(
+                    expenseCategory,
+                    pageable
+                )
+                .map(mapper::toResponseDTO);
+    }
+
+
+    // TOTAL EXPENSES - ALL CATEGORIES
 
     public BigDecimal getTotalExpenses() {
 
@@ -162,11 +197,84 @@ public class ExpenseService {
     }
 
 
-    // TOTAL TRANSACTIONS
+    // TOTAL EXPENSES - OPTIONAL CATEGORY FILTER
+
+    public BigDecimal getTotalExpenses(String category) {
+
+        if (isAllCategories(category)) {
+
+            return getTotalExpenses();
+        }
+
+        ExpenseCategory expenseCategory =
+                parseCategory(category);
+
+        return repository.calculateTotalExpensesByCategory(
+                expenseCategory
+        );
+    }
+
+
+    // TOTAL TRANSACTIONS - ALL CATEGORIES
 
     public long getTotalTransactions() {
 
         return repository.count();
+    }
+
+
+    // TOTAL TRANSACTIONS - OPTIONAL CATEGORY FILTER
+
+    public long getTotalTransactions(String category) {
+
+        if (isAllCategories(category)) {
+
+            return getTotalTransactions();
+        }
+
+        ExpenseCategory expenseCategory =
+                parseCategory(category);
+
+        return repository.countByCategory(
+                expenseCategory
+        );
+    }
+
+
+    // CATEGORY-WISE EXPENSE SUMMARIES
+
+    public List<ExpenseRepository.CategorySummary>
+            getCategorySummaries() {
+
+        return repository.findCategorySummaries();
+    }
+
+
+    // CHECK WHETHER ALL CATEGORIES ARE SELECTED
+
+    private boolean isAllCategories(String category) {
+
+        return category == null
+                || category.isBlank()
+                || "ALL".equalsIgnoreCase(category.trim());
+    }
+
+
+    // CREATE REUSABLE PAGEABLE OBJECT
+
+    private Pageable createPageable(int page, int size) {
+
+        validatePagination(page, size);
+
+        Sort sort = Sort.by("expenseDate")
+                .descending()
+                .and(Sort.by("id").descending());
+
+        return PageRequest.of(
+                page,
+                size,
+                sort
+        );
     }
 
 
