@@ -14,6 +14,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 
@@ -28,6 +33,8 @@ import java.util.Objects;
 @Transactional(readOnly = true)
 public class ExpenseService {
 
+    private static final int MAX_PAGE_SIZE = 100;
+
     private final ExpenseRepository repository;
     private final ExpenseMapper mapper;
 
@@ -38,6 +45,7 @@ public class ExpenseService {
         this.repository = repository;
         this.mapper = mapper;
     }
+
 
     // CREATE - WRITE TRANSACTION
 
@@ -55,27 +63,30 @@ public class ExpenseService {
     }
 
 
-    // READ ALL - READ-ONLY TRANSACTION
+    // READ ALL - PAGINATION AND SORTING
 
-    public List<ExpenseResponseDTO> getAllExpenses() {
+    public Page<ExpenseResponseDTO> getAllExpenses(
+            int page,
+            int size) {
 
-        List<Expense> expenses = repository.findAll();
+        validatePagination(page, size);
 
-        List<ExpenseResponseDTO> responseList =
-                new ArrayList<>();
+        Sort sort = Sort.by("expenseDate")
+                .descending()
+                .and(Sort.by("id").descending());
 
-        for (Expense expense : expenses) {
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                sort
+        );
 
-            responseList.add(
-                mapper.toResponseDTO(expense)
-            );
-        }
-
-        return responseList;
+        return repository.findAll(pageable)
+                .map(mapper::toResponseDTO);
     }
 
 
-    // READ BY ID - READ-ONLY TRANSACTION
+    // READ BY ID
 
     public ExpenseResponseDTO getExpenseById(Long id) {
 
@@ -85,7 +96,7 @@ public class ExpenseService {
     }
 
 
-    // UPDATE WITH OPTIMISTIC LOCKING - WRITE TRANSACTION
+    // UPDATE WITH OPTIMISTIC LOCKING
 
     @Transactional
     public ExpenseResponseDTO updateExpense(
@@ -107,7 +118,7 @@ public class ExpenseService {
     }
 
 
-    // DELETE - WRITE TRANSACTION
+    // DELETE
 
     @Transactional
     public void deleteExpense(Long id) {
@@ -118,7 +129,7 @@ public class ExpenseService {
     }
 
 
-    // FILTER BY CATEGORY - READ-ONLY TRANSACTION
+    // FILTER BY CATEGORY
 
     public List<ExpenseResponseDTO> getExpensesByCategory(
             String category) {
@@ -143,11 +154,19 @@ public class ExpenseService {
     }
 
 
-    // TOTAL EXPENSES - READ-ONLY TRANSACTION
+    // TOTAL EXPENSES - DATABASE LEVEL CALCULATION
 
     public BigDecimal getTotalExpenses() {
 
         return repository.calculateTotalExpenses();
+    }
+
+
+    // TOTAL TRANSACTIONS
+
+    public long getTotalTransactions() {
+
+        return repository.count();
     }
 
 
@@ -161,6 +180,27 @@ public class ExpenseService {
                     "Expense not found with ID: " + id
                 )
             );
+    }
+
+
+    // VALIDATE PAGINATION PARAMETERS
+
+    private void validatePagination(int page, int size) {
+
+        if (page < 0) {
+
+            throw new InvalidExpenseException(
+                "Page number cannot be negative"
+            );
+        }
+
+        if (size < 1 || size > MAX_PAGE_SIZE) {
+
+            throw new InvalidExpenseException(
+                "Page size must be between 1 and "
+                + MAX_PAGE_SIZE
+            );
+        }
     }
 
 

@@ -15,9 +15,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import org.mockito.Mock;
+import org.mockito.ArgumentCaptor;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import org.springframework.test.util.ReflectionTestUtils;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -124,25 +131,49 @@ class ExpenseServiceTest {
     }
 
 
-    // TEST 2: GET ALL EXPENSES
+    // TEST 2: GET ALL EXPENSES WITH PAGINATION
 
     @Test
     void testGetAllExpenses() {
 
-        when(repository.findAll())
-                .thenReturn(List.of(expense));
+        Pageable pageable = PageRequest.of(
+                0,
+                10,
+                Sort.by("expenseDate").descending()
+                    .and(Sort.by("id").descending())
+        );
 
-        List<ExpenseResponseDTO> expenses =
-                service.getAllExpenses();
+        Page<Expense> expensePage =
+                new PageImpl<>(
+                        List.of(expense),
+                        pageable,
+                        1
+                );
 
-        assertEquals(1, expenses.size());
+        when(repository.findAll(pageable))
+                .thenReturn(expensePage);
+
+        Page<ExpenseResponseDTO> result =
+                service.getAllExpenses(0, 10);
+
+        assertEquals(1, result.getContent().size());
 
         assertEquals(
                 "Lunch",
-                expenses.get(0).getTitle()
+                result.getContent().get(0).getTitle()
         );
 
-        verify(repository).findAll();
+        assertEquals(0, result.getNumber());
+
+        assertEquals(10, result.getSize());
+
+        assertEquals(1L, result.getTotalElements());
+
+        assertEquals(1, result.getTotalPages());
+
+        verify(repository).findAll(pageable);
+
+        verify(repository, never()).findAll();
     }
 
 
@@ -295,6 +326,9 @@ class ExpenseServiceTest {
                 .calculateTotalExpenses();
 
         verify(repository, never()).findAll();
+
+        verify(repository, never())
+                .findAll(any(Pageable.class));
     }
 
 
@@ -315,6 +349,9 @@ class ExpenseServiceTest {
                 .calculateTotalExpenses();
 
         verify(repository, never()).findAll();
+
+        verify(repository, never())
+                .findAll(any(Pageable.class));
     }
 
 
@@ -586,5 +623,258 @@ class ExpenseServiceTest {
 
         verify(repository)
                 .findByCategory(ExpenseCategory.FOOD);
+    }
+
+
+    // TEST 22: VERIFY PAGINATION PARAMETERS
+
+    @Test
+    void testPaginationParameters() {
+
+        when(repository.findAll(any(Pageable.class)))
+                .thenAnswer(invocation -> {
+
+                    Pageable pageable =
+                            invocation.getArgument(0);
+
+                    return new PageImpl<>(
+                            List.of(expense),
+                            pageable,
+                            21
+                    );
+                });
+
+        Page<ExpenseResponseDTO> result =
+                service.getAllExpenses(2, 10);
+
+        ArgumentCaptor<Pageable> captor =
+                ArgumentCaptor.forClass(Pageable.class);
+
+        verify(repository).findAll(captor.capture());
+
+        Pageable pageable = captor.getValue();
+
+        assertEquals(2, pageable.getPageNumber());
+
+        assertEquals(10, pageable.getPageSize());
+
+        assertEquals(20L, pageable.getOffset());
+
+        assertEquals(21L, result.getTotalElements());
+
+        assertEquals(3, result.getTotalPages());
+
+        assertTrue(result.hasPrevious());
+
+        assertFalse(result.hasNext());
+    }
+
+
+    // TEST 23: VERIFY NEWEST-FIRST SORTING
+
+    @Test
+    void testExpenseSorting() {
+
+        when(repository.findAll(any(Pageable.class)))
+                .thenAnswer(invocation -> {
+
+                    Pageable pageable =
+                            invocation.getArgument(0);
+
+                    return Page.empty(pageable);
+                });
+
+        service.getAllExpenses(0, 10);
+
+        ArgumentCaptor<Pageable> captor =
+                ArgumentCaptor.forClass(Pageable.class);
+
+        verify(repository).findAll(captor.capture());
+
+        Sort sort = captor.getValue().getSort();
+
+        Sort expectedSort =
+                Sort.by("expenseDate").descending()
+                    .and(Sort.by("id").descending());
+
+        assertEquals(expectedSort, sort);
+    }
+
+
+    // TEST 24: NEGATIVE PAGE NUMBER
+
+    @Test
+    void testNegativePageNumber() {
+
+        InvalidExpenseException exception =
+                assertThrows(
+                    InvalidExpenseException.class,
+                    () -> service.getAllExpenses(-1, 10)
+                );
+
+        assertEquals(
+                "Page number cannot be negative",
+                exception.getMessage()
+        );
+
+        verifyNoInteractions(repository);
+    }
+
+
+    // TEST 25: ZERO PAGE SIZE
+
+    @Test
+    void testZeroPageSize() {
+
+        InvalidExpenseException exception =
+                assertThrows(
+                    InvalidExpenseException.class,
+                    () -> service.getAllExpenses(0, 0)
+                );
+
+        assertEquals(
+                "Page size must be between 1 and 100",
+                exception.getMessage()
+        );
+
+        verifyNoInteractions(repository);
+    }
+
+
+    // TEST 26: NEGATIVE PAGE SIZE
+
+    @Test
+    void testNegativePageSize() {
+
+        InvalidExpenseException exception =
+                assertThrows(
+                    InvalidExpenseException.class,
+                    () -> service.getAllExpenses(0, -5)
+                );
+
+        assertEquals(
+                "Page size must be between 1 and 100",
+                exception.getMessage()
+        );
+
+        verifyNoInteractions(repository);
+    }
+
+
+    // TEST 27: PAGE SIZE EXCEEDS MAXIMUM LIMIT
+
+    @Test
+    void testPageSizeExceedsMaximum() {
+
+        InvalidExpenseException exception =
+                assertThrows(
+                    InvalidExpenseException.class,
+                    () -> service.getAllExpenses(0, 101)
+                );
+
+        assertEquals(
+                "Page size must be between 1 and 100",
+                exception.getMessage()
+        );
+
+        verifyNoInteractions(repository);
+    }
+
+
+    // TEST 28: EMPTY EXPENSE PAGE
+
+    @Test
+    void testEmptyExpensePage() {
+
+        Pageable pageable = PageRequest.of(
+                0,
+                10,
+                Sort.by("expenseDate").descending()
+                    .and(Sort.by("id").descending())
+        );
+
+        when(repository.findAll(pageable))
+                .thenReturn(Page.empty(pageable));
+
+        Page<ExpenseResponseDTO> result =
+                service.getAllExpenses(0, 10);
+
+        assertTrue(result.isEmpty());
+
+        assertEquals(0L, result.getTotalElements());
+
+        assertEquals(0, result.getTotalPages());
+
+        assertFalse(result.hasNext());
+
+        assertFalse(result.hasPrevious());
+
+        verify(repository).findAll(pageable);
+    }
+
+
+    // TEST 29: MAXIMUM VALID PAGE SIZE
+
+    @Test
+    void testMaximumValidPageSize() {
+
+        Pageable pageable = PageRequest.of(
+                0,
+                100,
+                Sort.by("expenseDate").descending()
+                    .and(Sort.by("id").descending())
+        );
+
+        when(repository.findAll(pageable))
+                .thenReturn(Page.empty(pageable));
+
+        Page<ExpenseResponseDTO> result =
+                service.getAllExpenses(0, 100);
+
+        assertEquals(100, result.getSize());
+
+        verify(repository).findAll(pageable);
+    }
+
+
+    // TEST 30: TOTAL TRANSACTIONS
+
+    @Test
+    void testGetTotalTransactions() {
+
+        when(repository.count())
+                .thenReturn(45L);
+
+        long total = service.getTotalTransactions();
+
+        assertEquals(45L, total);
+
+        verify(repository).count();
+
+        verify(repository, never()).findAll();
+
+        verify(repository, never())
+                .findAll(any(Pageable.class));
+    }
+
+
+    // TEST 31: TOTAL TRANSACTIONS WHEN EMPTY
+
+    @Test
+    void testGetTotalTransactionsWhenEmpty() {
+
+        when(repository.count())
+                .thenReturn(0L);
+
+        long total = service.getTotalTransactions();
+
+        assertEquals(0L, total);
+
+        verify(repository).count();
+
+        verify(repository, never()).findAll();
+
+        verify(repository, never())
+                .findAll(any(Pageable.class));
     }
 }

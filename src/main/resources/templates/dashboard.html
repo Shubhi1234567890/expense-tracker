@@ -97,7 +97,82 @@
 
         <div class="table-container">
 
-            <h2>Expense History</h2>
+            <!-- TABLE HEADER AND PAGE SIZE SELECTOR -->
+
+            <div class="table-header">
+
+                <div>
+
+                    <h2>Expense History</h2>
+
+                    <p class="sort-info">
+                        Sorted by date: Newest first
+                    </p>
+
+                </div>
+
+                <form th:action="@{/dashboard}"
+                      method="get"
+                      class="page-size-form">
+
+                    <input type="hidden"
+                           name="page"
+                           value="0">
+
+                    <label for="pageSize">
+                        Show:
+                    </label>
+
+                    <select id="pageSize"
+                            name="size"
+                            onchange="this.form.submit()">
+
+                        <option value="5"
+                                th:selected="${pageSize == 5}">
+                            5
+                        </option>
+
+                        <option value="10"
+                                th:selected="${pageSize == 10}">
+                            10
+                        </option>
+
+                        <option value="20"
+                                th:selected="${pageSize == 20}">
+                            20
+                        </option>
+
+                        <option value="50"
+                                th:selected="${pageSize == 50}">
+                            50
+                        </option>
+
+                        <option value="100"
+                                th:selected="${pageSize == 100}">
+                            100
+                        </option>
+
+                        <option
+                            th:if="${pageSize != 5
+                                and pageSize != 10
+                                and pageSize != 20
+                                and pageSize != 50
+                                and pageSize != 100}"
+                            th:value="${pageSize}"
+                            th:text="${pageSize}"
+                            selected>
+                        </option>
+
+                    </select>
+
+                    <span>entries</span>
+
+                </form>
+
+            </div>
+
+
+            <!-- EXPENSE TABLE -->
 
             <table>
 
@@ -121,9 +196,9 @@
 
                     <tr th:each="expense, stat : ${expenses}">
 
-                        <!-- SERIAL NUMBER -->
+                        <!-- CONTINUOUS SERIAL NUMBER -->
 
-                        <td th:text="${stat.count}">
+                        <td th:text="${startRecord + stat.index}">
                         </td>
 
 
@@ -218,6 +293,137 @@
                 </tbody>
 
             </table>
+
+
+            <!-- PAGINATION SECTION -->
+
+            <div class="pagination-container">
+
+                <!-- RECORD INFORMATION -->
+
+                <div class="pagination-info">
+
+                    Showing
+
+                    <span th:text="${startRecord}">0</span>
+
+                    to
+
+                    <span th:text="${endRecord}">0</span>
+
+                    of
+
+                    <span th:text="${totalTransactions}">0</span>
+
+                    expenses
+
+                </div>
+
+
+                <!-- PAGINATION CONTROLS -->
+
+                <nav class="pagination"
+                     aria-label="Expense history pagination"
+                     th:if="${totalPages > 1}">
+
+
+                    <!-- FIRST PAGE -->
+
+                    <a th:if="${hasPrevious}"
+                       th:href="@{/dashboard(page=0,size=${pageSize})}"
+                       class="page-link">
+
+                        First
+
+                    </a>
+
+                    <span th:unless="${hasPrevious}"
+                          class="page-link disabled"
+                          aria-disabled="true">
+
+                        First
+
+                    </span>
+
+
+                    <!-- PREVIOUS PAGE -->
+
+                    <a th:if="${hasPrevious}"
+                       th:href="@{/dashboard(page=${currentPage - 1},size=${pageSize})}"
+                       class="page-link">
+
+                        Previous
+
+                    </a>
+
+                    <span th:unless="${hasPrevious}"
+                          class="page-link disabled"
+                          aria-disabled="true">
+
+                        Previous
+
+                    </span>
+
+
+                    <!-- CURRENT PAGE INFORMATION -->
+
+                    <span class="page-indicator">
+
+                        Page
+
+                        <span th:text="${currentPage + 1}">
+                            1
+                        </span>
+
+                        of
+
+                        <span th:text="${totalPages}">
+                            1
+                        </span>
+
+                    </span>
+
+
+                    <!-- NEXT PAGE -->
+
+                    <a th:if="${hasNext}"
+                       th:href="@{/dashboard(page=${currentPage + 1},size=${pageSize})}"
+                       class="page-link">
+
+                        Next
+
+                    </a>
+
+                    <span th:unless="${hasNext}"
+                          class="page-link disabled"
+                          aria-disabled="true">
+
+                        Next
+
+                    </span>
+
+
+                    <!-- LAST PAGE -->
+
+                    <a th:if="${hasNext}"
+                       th:href="@{/dashboard(page=${totalPages - 1},size=${pageSize})}"
+                       class="page-link">
+
+                        Last
+
+                    </a>
+
+                    <span th:unless="${hasNext}"
+                          class="page-link disabled"
+                          aria-disabled="true">
+
+                        Last
+
+                    </span>
+
+                </nav>
+
+            </div>
 
         </div>
 

@@ -196,15 +196,29 @@ class ExpenseServiceTransactionTest {
     void shouldConfigureReadOnlyTransactions()
             throws NoSuchMethodException {
 
-        assertReadOnly("getAllExpenses");
-
-        assertReadOnly("getExpenseById", Long.class);
+        // Updated paginated method signature
 
         assertReadOnly(
-                "getExpensesByCategory", String.class
+                "getAllExpenses",
+                int.class,
+                int.class
+        );
+
+        assertReadOnly(
+                "getExpenseById",
+                Long.class
+        );
+
+        assertReadOnly(
+                "getExpensesByCategory",
+                String.class
         );
 
         assertReadOnly("getTotalExpenses");
+
+        // Verify newly added transaction count method
+
+        assertReadOnly("getTotalTransactions");
     }
 
 

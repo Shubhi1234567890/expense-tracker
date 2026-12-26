@@ -10,6 +10,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.web.PagedModel;
+
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -23,7 +26,9 @@ public class ExpenseController {
         this.service = service;
     }
 
+
     // CREATE WITH DTO VALIDATION
+
     @PostMapping
     public ResponseEntity<ExpenseResponseDTO> addExpense(
             @Valid @RequestBody ExpenseRequestDTO request) {
@@ -36,14 +41,26 @@ public class ExpenseController {
                 .body(response);
     }
 
-    // READ ALL
-    @GetMapping
-    public List<ExpenseResponseDTO> getAllExpenses() {
 
-        return service.getAllExpenses();
+    // READ ALL WITH PAGINATION AND SORTING
+
+    @GetMapping
+    public PagedModel<ExpenseResponseDTO> getAllExpenses(
+            @RequestParam(name = "page", defaultValue = "0")
+            int page,
+
+            @RequestParam(name = "size", defaultValue = "10")
+            int size) {
+
+        Page<ExpenseResponseDTO> expenses =
+                service.getAllExpenses(page, size);
+
+        return new PagedModel<>(expenses);
     }
 
+
     // READ BY ID
+
     @GetMapping("/{id}")
     public ExpenseResponseDTO getExpenseById(
             @PathVariable("id") Long id) {
@@ -51,7 +68,9 @@ public class ExpenseController {
         return service.getExpenseById(id);
     }
 
+
     // UPDATE WITH DTO VALIDATION
+
     @PutMapping("/{id}")
     public ExpenseResponseDTO updateExpense(
             @PathVariable("id") Long id,
@@ -60,7 +79,9 @@ public class ExpenseController {
         return service.updateExpense(id, request);
     }
 
+
     // DELETE
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteExpense(
             @PathVariable("id") Long id) {
@@ -70,7 +91,9 @@ public class ExpenseController {
         return ResponseEntity.noContent().build();
     }
 
+
     // FILTER BY CATEGORY
+
     @GetMapping("/category/{category}")
     public List<ExpenseResponseDTO> getExpensesByCategory(
             @PathVariable("category") String category) {
@@ -78,7 +101,9 @@ public class ExpenseController {
         return service.getExpensesByCategory(category);
     }
 
+
     // TOTAL EXPENSES
+
     @GetMapping("/total")
     public BigDecimal getTotalExpenses() {
 
