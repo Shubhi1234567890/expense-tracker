@@ -8,8 +8,12 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.web.ErrorResponseException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -122,12 +126,31 @@ public class WebExceptionHandler {
     }
 
 
-    // 500 - UNEXPECTED SERVER ERROR
+    // HANDLE SPRING HTTP STATUS EXCEPTIONS
+
+    @ExceptionHandler(ErrorResponseException.class)
+    public ModelAndView handleSpringException(
+            ErrorResponseException ex,
+            jakarta.servlet.http.HttpServletResponse response) {
+
+        return buildSpringErrorView(ex, response);
+    }
+
+
+    // FALLBACK - UNEXPECTED SERVER ERRORS
 
     @ExceptionHandler(Exception.class)
     public ModelAndView handleGeneralException(
-            Exception ex) {
+            Exception ex,
+            jakarta.servlet.http.HttpServletResponse response) {
 
+        // Preserve status codes for known Spring errors
+        if (ex instanceof org.springframework.web.ErrorResponse springError) {
+
+            return buildSpringErrorView(springError, response);
+        }
+
+        // Log unexpected exceptions internally
         logger.error("Unexpected web application error", ex);
 
         ModelAndView view = new ModelAndView("error/500");
@@ -138,6 +161,78 @@ public class WebExceptionHandler {
         );
 
         view.setStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+
+        return view;
+    }
+
+
+    // BUILD ERROR VIEW WHILE PRESERVING HTTP STATUS
+
+    private ModelAndView buildSpringErrorView(
+            org.springframework.web.ErrorResponse springError,
+            jakarta.servlet.http.HttpServletResponse response) {
+
+        HttpStatusCode status = springError.getStatusCode();
+
+        // Preserve Spring HTTP response headers
+        springError.getHeaders().forEach((name, values) ->
+            values.forEach(value ->
+                response.addHeader(name, value)
+            )
+        );
+
+        String viewName;
+        String message;
+
+        if (status.value() == 400) {
+
+            viewName = "error/400";
+            message = "Invalid request.";
+
+        } else if (status.value() == 404) {
+
+            viewName = "error/404";
+            message = "The requested resource was not found.";
+
+        } else if (status.value() == 409) {
+
+            viewName = "error/409";
+            message = "The request conflicts with the current data.";
+
+        } else if (status.value() == 500) {
+
+            viewName = "error/500";
+            message = "Something went wrong. Please try again.";
+
+        } else {
+
+            viewName = "error/general";
+
+            HttpStatus httpStatus =
+                    HttpStatus.resolve(status.value());
+
+            message = status.is5xxServerError()
+                    ? "Something went wrong. Please try again."
+                    : httpStatus != null
+                        ? httpStatus.getReasonPhrase()
+                        : "Request could not be processed";
+        }
+
+        if (status.is5xxServerError()) {
+
+            logger.error(
+                "Spring MVC server error: {}",
+                status.value()
+            );
+        }
+
+        ModelAndView view = new ModelAndView(viewName);
+
+        view.addObject("message", message);
+
+        view.addObject("status", status.value());
+
+        view.setStatus(status);
 
         return view;
     }

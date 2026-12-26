@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -19,6 +20,10 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.dao.OptimisticLockingFailureException;
 
 import org.springframework.validation.FieldError;
+import org.springframework.web.ErrorResponseException;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -28,7 +33,12 @@ import java.util.Map;
 )
 public class GlobalExceptionHandler {
 
-    // Handle expense not found
+    private static final Logger logger =
+            LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+
+    // 404 - EXPENSE NOT FOUND
+
     @ExceptionHandler(ExpenseNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleExpenseNotFound(
             ExpenseNotFoundException ex,
@@ -47,7 +57,8 @@ public class GlobalExceptionHandler {
     }
 
 
-    // Handle invalid arguments
+    // 400 - INVALID ARGUMENT
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> handleIllegalArgument(
             IllegalArgumentException ex,
@@ -66,7 +77,8 @@ public class GlobalExceptionHandler {
     }
 
 
-    // Handle Bean Validation errors at controller level
+    // 400 - CONTROLLER LEVEL VALIDATION
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(
             MethodArgumentNotValidException ex,
@@ -96,7 +108,8 @@ public class GlobalExceptionHandler {
     }
 
 
-    // Handle Bean Validation errors at service level
+    // 400 - SERVICE LEVEL VALIDATION
+
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<ErrorResponse> handleConstraintViolation(
             ConstraintViolationException ex,
@@ -128,7 +141,8 @@ public class GlobalExceptionHandler {
     }
 
 
-    // Handle invalid JSON or incorrect date format
+    // 400 - INVALID JSON OR DATA FORMAT
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleInvalidJSON(
             HttpMessageNotReadableException ex,
@@ -147,7 +161,8 @@ public class GlobalExceptionHandler {
     }
 
 
-    // Handle invalid URL parameter types
+    // 400 - INVALID URL PARAMETER
+
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErrorResponse> handleTypeMismatch(
             MethodArgumentTypeMismatchException ex,
@@ -166,7 +181,8 @@ public class GlobalExceptionHandler {
     }
 
 
-    // Handle concurrent updates - Optimistic Locking
+    // 409 - CONCURRENT UPDATE CONFLICT
+
     @ExceptionHandler({
             ConcurrentExpenseUpdateException.class,
             OptimisticLockingFailureException.class
@@ -185,6 +201,93 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .status(HttpStatus.CONFLICT)
+                .body(response);
+    }
+
+
+    // HANDLE SPRING HTTP STATUS EXCEPTIONS
+
+    @ExceptionHandler(ErrorResponseException.class)
+    public ResponseEntity<ErrorResponse> handleSpringException(
+            ErrorResponseException ex,
+            HttpServletRequest request) {
+
+        return buildSpringErrorResponse(ex, request);
+    }
+
+
+    // FALLBACK - UNEXPECTED EXCEPTIONS
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponse> handleGeneralException(
+            Exception ex,
+            HttpServletRequest request) {
+
+        // Preserve status codes for other Spring MVC errors
+        if (ex instanceof org.springframework.web.ErrorResponse springError) {
+
+            return buildSpringErrorResponse(springError, request);
+        }
+
+        // Log technical details internally
+        logger.error(
+                "Unexpected REST API error",
+                ex
+        );
+
+        // Return a safe message to the user
+        ErrorResponse response = new ErrorResponse(
+                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                "Something went wrong. Please try again.",
+                request.getRequestURI(),
+                null
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(response);
+    }
+
+
+    // BUILD RESPONSE WHILE PRESERVING SPRING HTTP STATUS
+
+    private ResponseEntity<ErrorResponse> buildSpringErrorResponse(
+            org.springframework.web.ErrorResponse springError,
+            HttpServletRequest request) {
+
+        HttpStatusCode status = springError.getStatusCode();
+
+        String message;
+
+        if (status.is5xxServerError()) {
+
+            logger.error(
+                    "Spring MVC server error: {}",
+                    status.value()
+            );
+
+            message = "Something went wrong. Please try again.";
+
+        } else {
+
+            HttpStatus httpStatus =
+                    HttpStatus.resolve(status.value());
+
+            message = httpStatus != null
+                    ? httpStatus.getReasonPhrase()
+                    : "Request could not be processed";
+        }
+
+        ErrorResponse response = new ErrorResponse(
+                status.value(),
+                message,
+                request.getRequestURI(),
+                null
+        );
+
+        return ResponseEntity
+                .status(status)
+                .headers(springError.getHeaders())
                 .body(response);
     }
 }
