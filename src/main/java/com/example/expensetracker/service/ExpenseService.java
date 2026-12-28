@@ -2,10 +2,15 @@ package com.example.expensetracker.service;
 
 import com.example.expensetracker.entity.Expense;
 import com.example.expensetracker.entity.ExpenseCategory;
+import com.example.expensetracker.entity.User;
+
 import com.example.expensetracker.repository.ExpenseRepository;
+import com.example.expensetracker.repository.UserRepository;
+
 import com.example.expensetracker.dto.ExpenseRequestDTO;
 import com.example.expensetracker.dto.ExpenseResponseDTO;
 import com.example.expensetracker.mapper.ExpenseMapper;
+
 import com.example.expensetracker.exception.ExpenseNotFoundException;
 import com.example.expensetracker.exception.ConcurrentExpenseUpdateException;
 import com.example.expensetracker.exception.InvalidExpenseException;
@@ -13,6 +18,11 @@ import com.example.expensetracker.exception.InvalidExpenseException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -37,13 +47,52 @@ public class ExpenseService {
 
     private final ExpenseRepository repository;
     private final ExpenseMapper mapper;
+    private final UserRepository userRepository;
 
     public ExpenseService(
             ExpenseRepository repository,
-            ExpenseMapper mapper) {
+            ExpenseMapper mapper,
+            UserRepository userRepository) {
 
         this.repository = repository;
         this.mapper = mapper;
+        this.userRepository = userRepository;
+    }
+
+
+    // GET CURRENTLY LOGGED-IN USER
+
+    private User getCurrentUser() {
+
+        Authentication authentication =
+                SecurityContextHolder.getContext()
+                        .getAuthentication();
+
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || authentication instanceof AnonymousAuthenticationToken) {
+
+            throw new AuthenticationCredentialsNotFoundException(
+                    "Please login to access your expenses"
+            );
+        }
+
+        String username = authentication.getName();
+
+        return userRepository.findByUsername(username)
+                .orElseThrow(() ->
+                    new AuthenticationCredentialsNotFoundException(
+                        "Authenticated user not found"
+                    )
+                );
+    }
+
+
+    // GET CURRENT USER ID
+
+    private Long getCurrentUserId() {
+
+        return getCurrentUser().getId();
     }
 
 
@@ -53,9 +102,14 @@ public class ExpenseService {
     public ExpenseResponseDTO addExpense(
             @NotNull @Valid ExpenseRequestDTO request) {
 
+        User currentUser = getCurrentUser();
+
         validateCustomCategory(request);
 
         Expense expense = mapper.toEntity(request);
+
+        // Associate expense with logged-in user
+        expense.setUser(currentUser);
 
         Expense savedExpense = repository.save(expense);
 
@@ -63,15 +117,17 @@ public class ExpenseService {
     }
 
 
-    // READ ALL - PAGINATION AND SORTING
+    // READ ALL - USER-SPECIFIC PAGINATION
 
     public Page<ExpenseResponseDTO> getAllExpenses(
             int page,
             int size) {
 
+        Long userId = getCurrentUserId();
+
         Pageable pageable = createPageable(page, size);
 
-        return repository.findAll(pageable)
+        return repository.findByUserId(userId, pageable)
                 .map(mapper::toResponseDTO);
     }
 
@@ -88,12 +144,15 @@ public class ExpenseService {
             return getAllExpenses(page, size);
         }
 
+        Long userId = getCurrentUserId();
+
         ExpenseCategory expenseCategory =
                 parseCategory(category);
 
         Pageable pageable = createPageable(page, size);
 
-        return repository.findByCategory(
+        return repository.findByUserIdAndCategory(
+                    userId,
                     expenseCategory,
                     pageable
                 )
@@ -101,7 +160,7 @@ public class ExpenseService {
     }
 
 
-    // READ BY ID
+    // READ BY ID - OWNERSHIP CHECK
 
     public ExpenseResponseDTO getExpenseById(Long id) {
 
@@ -133,7 +192,7 @@ public class ExpenseService {
     }
 
 
-    // DELETE
+    // DELETE - OWNERSHIP CHECK
 
     @Transactional
     public void deleteExpense(Long id) {
@@ -144,16 +203,21 @@ public class ExpenseService {
     }
 
 
-    // EXISTING FILTER BY CATEGORY
+    // FILTER USER EXPENSES BY CATEGORY
 
     public List<ExpenseResponseDTO> getExpensesByCategory(
             String category) {
+
+        Long userId = getCurrentUserId();
 
         ExpenseCategory expenseCategory =
                 parseCategory(category);
 
         List<Expense> expenses =
-                repository.findByCategory(expenseCategory);
+                repository.findByUserIdAndCategory(
+                    userId,
+                    expenseCategory
+                );
 
         List<ExpenseResponseDTO> responseList =
                 new ArrayList<>();
@@ -169,19 +233,22 @@ public class ExpenseService {
     }
 
 
-    // FILTER BY CATEGORY WITH PAGINATION
+    // FILTER USER EXPENSES WITH PAGINATION
 
     public Page<ExpenseResponseDTO> getExpensesByCategory(
             String category,
             int page,
             int size) {
 
+        Long userId = getCurrentUserId();
+
         ExpenseCategory expenseCategory =
                 parseCategory(category);
 
         Pageable pageable = createPageable(page, size);
 
-        return repository.findByCategory(
+        return repository.findByUserIdAndCategory(
+                    userId,
                     expenseCategory,
                     pageable
                 )
@@ -189,15 +256,17 @@ public class ExpenseService {
     }
 
 
-    // TOTAL EXPENSES - ALL CATEGORIES
+    // TOTAL EXPENSES OF LOGGED-IN USER
 
     public BigDecimal getTotalExpenses() {
 
-        return repository.calculateTotalExpenses();
+        Long userId = getCurrentUserId();
+
+        return repository.calculateTotalExpenses(userId);
     }
 
 
-    // TOTAL EXPENSES - OPTIONAL CATEGORY FILTER
+    // USER TOTAL EXPENSES WITH CATEGORY FILTER
 
     public BigDecimal getTotalExpenses(String category) {
 
@@ -206,24 +275,29 @@ public class ExpenseService {
             return getTotalExpenses();
         }
 
+        Long userId = getCurrentUserId();
+
         ExpenseCategory expenseCategory =
                 parseCategory(category);
 
         return repository.calculateTotalExpensesByCategory(
+                userId,
                 expenseCategory
         );
     }
 
 
-    // TOTAL TRANSACTIONS - ALL CATEGORIES
+    // TOTAL TRANSACTIONS OF LOGGED-IN USER
 
     public long getTotalTransactions() {
 
-        return repository.count();
+        Long userId = getCurrentUserId();
+
+        return repository.countByUserId(userId);
     }
 
 
-    // TOTAL TRANSACTIONS - OPTIONAL CATEGORY FILTER
+    // USER TRANSACTIONS WITH CATEGORY FILTER
 
     public long getTotalTransactions(String category) {
 
@@ -232,21 +306,26 @@ public class ExpenseService {
             return getTotalTransactions();
         }
 
+        Long userId = getCurrentUserId();
+
         ExpenseCategory expenseCategory =
                 parseCategory(category);
 
-        return repository.countByCategory(
+        return repository.countByUserIdAndCategory(
+                userId,
                 expenseCategory
         );
     }
 
 
-    // CATEGORY-WISE EXPENSE SUMMARIES
+    // USER-SPECIFIC CATEGORY SUMMARIES
 
     public List<ExpenseRepository.CategorySummary>
             getCategorySummaries() {
 
-        return repository.findCategorySummaries();
+        Long userId = getCurrentUserId();
+
+        return repository.findCategorySummaries(userId);
     }
 
 
@@ -270,24 +349,22 @@ public class ExpenseService {
                 .descending()
                 .and(Sort.by("id").descending());
 
-        return PageRequest.of(
-                page,
-                size,
-                sort
-        );
+        return PageRequest.of(page, size, sort);
     }
 
 
-    // FIND ENTITY BY ID
+    // FIND EXPENSE WITH OWNERSHIP CHECK
 
     private Expense findExpense(Long id) {
 
-        return repository.findById(id)
-            .orElseThrow(() ->
-                new ExpenseNotFoundException(
-                    "Expense not found with ID: " + id
-                )
-            );
+        Long userId = getCurrentUserId();
+
+        return repository.findByIdAndUserId(id, userId)
+                .orElseThrow(() ->
+                    new ExpenseNotFoundException(
+                        "Expense not found with ID: " + id
+                    )
+                );
     }
 
 

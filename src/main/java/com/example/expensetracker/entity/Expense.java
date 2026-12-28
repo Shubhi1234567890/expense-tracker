@@ -1,14 +1,6 @@
 package com.example.expensetracker.entity;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Id;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Column;
-import jakarta.persistence.Version;
+import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -40,16 +32,19 @@ public class Expense {
     @Column(length = 255)
     private String description;
 
+    // Expense ownership - Newly added
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    private User user;
+
     // Optimistic locking
     @Version
     @Column(name = "version", nullable = false)
     private Long version;
 
-    // No-argument constructor
     public Expense() {
     }
 
-    // Parameterized constructor
     public Expense(String title, BigDecimal amount,
                    ExpenseCategory category, LocalDate expenseDate,
                    String description) {
@@ -60,8 +55,6 @@ public class Expense {
         this.expenseDate = expenseDate;
         this.description = description;
     }
-
-    // Getters and Setters
 
     public Long getId() {
         return id;
@@ -121,5 +114,15 @@ public class Expense {
 
     public Long getVersion() {
         return version;
+    }
+
+    // Newly added getter and setter
+
+    public User getUser() {
+        return user;
+    }
+
+    public void setUser(User user) {
+        this.user = user;
     }
 }

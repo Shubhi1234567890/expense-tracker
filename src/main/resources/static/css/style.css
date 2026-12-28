@@ -29,6 +29,62 @@ h1 {
     background-color: #17243b;
     color: white;
     padding: 22px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+
+/* =========================================
+   USER AUTHENTICATION - IMPROVEMENT #31
+   ========================================= */
+
+.user-navigation {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.welcome-user {
+    color: white;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+}
+
+.welcome-user strong {
+    font-weight: 600;
+}
+
+.user-navigation form {
+    margin: 0;
+}
+
+
+/* LOGOUT BUTTON */
+
+.btn-logout {
+    background-color: #dc2626;
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.btn-logout:hover {
+    background-color: #b91c1c;
+}
+
+.btn-logout:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 3px;
 }
 
 
@@ -505,7 +561,7 @@ tbody tr:hover {
 
 
 /* =========================================
-   NEW: CATEGORY FILTERING AND SPENDING SUMMARY
+   CATEGORY FILTERING AND SPENDING SUMMARY
    IMPROVEMENT #29
    ========================================= */
 
@@ -731,6 +787,23 @@ tbody tr:hover {
         padding: 20px;
     }
 
+    /* USER NAVIGATION RESPONSIVENESS */
+
+    .user-navigation {
+        width: 100%;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .welcome-user {
+        font-size: 13px;
+    }
+
+    .btn-logout {
+        padding: 8px 14px;
+        font-size: 13px;
+    }
+
     .container {
         margin: 25px auto;
         padding: 0 15px;
@@ -817,7 +890,7 @@ tbody tr:hover {
     }
 
 
-    /* NEW: CATEGORY SUMMARY RESPONSIVENESS */
+    /* CATEGORY SUMMARY RESPONSIVENESS */
 
     .category-summary-container {
         padding: 15px;
@@ -849,7 +922,7 @@ tbody tr:hover {
     }
 
 
-    /* NEW: CATEGORY FILTER RESPONSIVENESS */
+    /* CATEGORY FILTER RESPONSIVENESS */
 
     .filter-container {
         flex-direction: column;
