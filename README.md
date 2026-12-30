@@ -445,15 +445,6 @@ This setup is intended for local development and demonstration. Public productio
 - Gradle Build Management, Git and Continuous Integration
 - Docker Images, Containers, Networks, Volumes and Health Checks
 
-## Future Enhancements
-
-- Monthly expense reports and date-based filtering
-- Budget management
-- Additional expense analytics and visualizations
-- CSV export
-- Automated Docker image build and publishing through CI/CD
-- Production deployment with HTTPS and monitoring
-
 ## Author
 
 Shubhi Katiyar
